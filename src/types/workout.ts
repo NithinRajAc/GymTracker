@@ -15,6 +15,7 @@ export interface ExerciseImage {
 export interface Exercise {
   id: string;
   name: string;
+  lastWeight: string;
   notes: string;
   images: ExerciseImage[];
   youtubeUrl: string;

@@ -55,6 +55,7 @@ function mergeWithDefaults(parsed: Partial<WeeklySchedule>): WeeklySchedule {
           ? savedDay.exercises.map((ex) => ({
               id: typeof ex.id === 'string' ? ex.id : makeId(dayId),
               name: typeof ex.name === 'string' ? ex.name : 'Unnamed Exercise',
+              lastWeight: typeof ex.lastWeight === 'string' ? ex.lastWeight : '',
               notes: typeof ex.notes === 'string' ? ex.notes : '',
               images: Array.isArray(ex.images) ? ex.images : [],
               youtubeUrl: typeof ex.youtubeUrl === 'string' ? ex.youtubeUrl : '',
@@ -129,6 +130,7 @@ export function WorkoutProvider({ children }: { children: React.ReactNode }) {
       const newExercise: Exercise = {
         id: makeId(dayId),
         name: name.trim(),
+        lastWeight: '',
         notes: '',
         images: [],
         youtubeUrl: '',

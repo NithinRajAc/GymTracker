@@ -286,6 +286,7 @@ export default function DayDetailsScreen() {
               const isRenaming = editingExerciseId === exercise.id;
               const photoCount = exercise.images.length;
               const hasVideo = exercise.youtubeUrl.trim().length > 0;
+              const hasWeight = exercise.lastWeight.trim().length > 0;
 
               if (isRenaming) {
                 return (
@@ -339,7 +340,16 @@ export default function DayDetailsScreen() {
                     </View>
 
                     <View style={styles.exerciseInfo}>
-                      <Text style={styles.exerciseName}>{exercise.name}</Text>
+                      <View style={styles.exerciseNameRow}>
+                        <Text style={styles.exerciseName}>{exercise.name}</Text>
+                        {hasWeight && (
+                          <View style={styles.weightPill}>
+                            <Text style={styles.weightPillText}>
+                              {exercise.lastWeight.trim()} kg
+                            </Text>
+                          </View>
+                        )}
+                      </View>
                       {exercise.notes.trim().length > 0 && (
                         <Text style={styles.exerciseNotes} numberOfLines={1}>
                           {exercise.notes.replace(/\n+/g, ' • ')}
@@ -695,10 +705,30 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: 4,
   },
+  exerciseNameRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
   exerciseName: {
+    flex: 1,
     fontSize: 16,
     fontWeight: '700',
     color: Colors.text,
+  },
+  weightPill: {
+    backgroundColor: Colors.accentSoft,
+    borderWidth: 1,
+    borderColor: 'rgba(163, 230, 53, 0.35)',
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    borderRadius: 999,
+  },
+  weightPillText: {
+    color: Colors.accent,
+    fontSize: 12,
+    fontWeight: '800',
   },
   exerciseNotes: {
     fontSize: 13,

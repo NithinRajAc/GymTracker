@@ -46,6 +46,7 @@ export default function ExerciseDetailsScreen() {
   const [isEditingName, setIsEditingName] = useState(false);
   const [nameDraft, setNameDraft] = useState(exercise?.name ?? '');
 
+  const [weightDraft, setWeightDraft] = useState<string | null>(null);
   const [notesDraft, setNotesDraft] = useState<string | null>(null);
 
   if (!exercise) {
@@ -60,8 +61,37 @@ export default function ExerciseDetailsScreen() {
     );
   }
 
+  const currentWeight = weightDraft ?? exercise.lastWeight;
+  const normalizedWeightOnSave = currentWeight.trim().replace(/\.$/, '');
+  const weightDirty =
+    weightDraft !== null && normalizedWeightOnSave !== exercise.lastWeight;
+
   const currentNotes = notesDraft ?? exercise.notes;
   const notesDirty = notesDraft !== null && notesDraft !== exercise.notes;
+
+  const handleWeightChange = (text: string) => {
+    const digitsAndDot = text.replace(/[^0-9.]/g, '');
+    const firstDot = digitsAndDot.indexOf('.');
+    const sanitized =
+      firstDot === -1
+        ? digitsAndDot
+        : `${digitsAndDot.slice(0, firstDot + 1)}${digitsAndDot
+            .slice(firstDot + 1)
+            .replace(/\./g, '')}`;
+    setWeightDraft(sanitized);
+  };
+
+  const handleSaveWeight = () => {
+    if (weightDraft === null) return;
+    const cleaned = weightDraft.trim().replace(/\.$/, '');
+    updateExercise(day.id, exercise.id, { lastWeight: cleaned });
+    setWeightDraft(null);
+  };
+
+  const handleClearWeight = () => {
+    updateExercise(day.id, exercise.id, { lastWeight: '' });
+    setWeightDraft(null);
+  };
 
   const handleSaveName = () => {
     const trimmed = nameDraft.trim();
@@ -185,6 +215,83 @@ export default function ExerciseDetailsScreen() {
               </Pressable>
             </View>
           )}
+        </View>
+
+        {/* Last Weight Used (kg) */}
+        <View style={styles.card}>
+          <View style={styles.cardHeader}>
+            <View style={styles.cardTitleRow}>
+              <Ionicons
+                name="barbell-outline"
+                size={20}
+                color={Colors.orange}
+              />
+              <Text style={styles.sectionTitle}>Last Weight Used</Text>
+            </View>
+
+            {weightDirty ? (
+              <Pressable
+                style={({ pressed }) => [
+                  styles.saveNotesBtn,
+                  pressed && styles.pressed,
+                ]}
+                onPress={handleSaveWeight}
+              >
+                <Ionicons name="checkmark" size={14} color={Colors.bg} />
+                <Text style={styles.saveNotesBtnText}>Save Weight</Text>
+              </Pressable>
+            ) : (
+              <View style={styles.savedPill}>
+                <Ionicons
+                  name="checkmark-circle"
+                  size={14}
+                  color={Colors.success}
+                />
+                <Text style={styles.savedText}>
+                  {exercise.lastWeight ? `${exercise.lastWeight} kg` : 'Optional'}
+                </Text>
+              </View>
+            )}
+          </View>
+
+          <View style={styles.weightInputRow}>
+            <View style={styles.weightFieldWrapper}>
+              <TextInput
+                style={styles.weightInput}
+                value={currentWeight}
+                onChangeText={handleWeightChange}
+                onBlur={() => {
+                  if (weightDirty) {
+                    handleSaveWeight();
+                  }
+                }}
+                placeholder="0"
+                placeholderTextColor={Colors.textMuted}
+                keyboardType="decimal-pad"
+                returnKeyType="done"
+                onSubmitEditing={handleSaveWeight}
+              />
+              <View style={styles.unitBadge}>
+                <Text style={styles.unitText}>kg</Text>
+              </View>
+            </View>
+
+            {(currentWeight.length > 0 || exercise.lastWeight.length > 0) && (
+              <Pressable
+                style={({ pressed }) => [
+                  styles.clearWeightBtn,
+                  pressed && styles.pressed,
+                ]}
+                onPress={handleClearWeight}
+              >
+                <Ionicons
+                  name="close-circle-outline"
+                  size={18}
+                  color={Colors.textSecondary}
+                />
+              </Pressable>
+            )}
+          </View>
         </View>
 
         {/* Editable Text / Notes */}
@@ -463,6 +570,52 @@ const styles = StyleSheet.create({
     color: Colors.text,
     fontSize: 14,
     lineHeight: 21,
+  },
+  weightInputRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  weightFieldWrapper: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: Colors.surfaceInput,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    borderRadius: 12,
+    overflow: 'hidden',
+  },
+  weightInput: {
+    flex: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    color: Colors.text,
+    fontSize: 18,
+    fontWeight: '700',
+  },
+  unitBadge: {
+    backgroundColor: Colors.surfaceElevated,
+    borderLeftWidth: 1,
+    borderLeftColor: Colors.border,
+    paddingHorizontal: 16,
+    paddingVertical: 13,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  unitText: {
+    color: Colors.orange,
+    fontSize: 15,
+    fontWeight: '800',
+  },
+  clearWeightBtn: {
+    backgroundColor: Colors.surfaceElevated,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    borderRadius: 12,
+    padding: 12,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   deleteExerciseBtn: {
     flexDirection: 'row',
