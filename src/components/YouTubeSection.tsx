@@ -1,5 +1,5 @@
-import { Ionicons } from '@expo/vector-icons';
-import React, { useState } from 'react';
+import { Ionicons } from "@expo/vector-icons";
+import React, { useState } from "react";
 import {
   Alert,
   Image,
@@ -10,15 +10,17 @@ import {
   Text,
   TextInput,
   View,
-} from 'react-native';
-import { WebView } from 'react-native-webview';
-import { Colors } from '@/theme/colors';
+} from "react-native";
+import { WebView } from "react-native-webview";
+import { Colors } from "@/theme/colors";
 import {
   extractYouTubeId,
+  getYouTubeEmbedHtml,
   getYouTubeEmbedUrl,
   getYouTubeThumbnailUrl,
   getYouTubeWatchUrl,
-} from '@/utils/youtube';
+  YOUTUBE_EMBED_ORIGIN,
+} from "@/utils/youtube";
 
 interface YouTubeSectionProps {
   youtubeUrl: string;
@@ -40,7 +42,7 @@ export function YouTubeSection({ youtubeUrl, onSaveUrl }: YouTubeSectionProps) {
   const handleSave = () => {
     const trimmed = effectiveDraft.trim();
     if (!trimmed) {
-      onSaveUrl('');
+      onSaveUrl("");
       setDraftUrl(null);
       setShowPlayer(false);
       setIsEditing(false);
@@ -50,8 +52,8 @@ export function YouTubeSection({ youtubeUrl, onSaveUrl }: YouTubeSectionProps) {
     const id = extractYouTubeId(trimmed);
     if (!id) {
       Alert.alert(
-        'Invalid YouTube URL',
-        'Please paste a valid YouTube link (e.g. https://www.youtube.com/watch?v=... or https://youtu.be/...).'
+        "Invalid YouTube URL",
+        "Please paste a valid YouTube link (e.g. https://www.youtube.com/watch?v=... or https://youtu.be/...).",
       );
       return;
     }
@@ -63,8 +65,8 @@ export function YouTubeSection({ youtubeUrl, onSaveUrl }: YouTubeSectionProps) {
   };
 
   const handleClear = () => {
-    setDraftUrl('');
-    onSaveUrl('');
+    setDraftUrl("");
+    onSaveUrl("");
     setShowPlayer(false);
     setIsEditing(true);
   };
@@ -78,7 +80,7 @@ export function YouTubeSection({ youtubeUrl, onSaveUrl }: YouTubeSectionProps) {
     try {
       await Linking.openURL(target);
     } catch {
-      Alert.alert('Error', 'Unable to open YouTube link.');
+      Alert.alert("Error", "Unable to open YouTube link.");
     }
   };
 
@@ -92,7 +94,10 @@ export function YouTubeSection({ youtubeUrl, onSaveUrl }: YouTubeSectionProps) {
 
         {savedVideoId && !showEditor && (
           <Pressable
-            style={({ pressed }) => [styles.editChip, pressed && styles.pressed]}
+            style={({ pressed }) => [
+              styles.editChip,
+              pressed && styles.pressed,
+            ]}
             onPress={() => {
               setDraftUrl(youtubeUrl);
               setIsEditing(true);
@@ -184,21 +189,28 @@ export function YouTubeSection({ youtubeUrl, onSaveUrl }: YouTubeSectionProps) {
         <View style={styles.playerSection}>
           <View style={styles.playerContainer}>
             {showPlayer ? (
-              Platform.OS === 'web' ? (
+              Platform.OS === "web" ? (
                 <iframe
                   src={getYouTubeEmbedUrl(savedVideoId)}
-                  style={{ width: '100%', height: '100%', border: 0 }}
+                  style={{ width: "100%", height: "100%", border: 0 }}
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                   allowFullScreen
                   title="Exercise YouTube video"
                 />
               ) : (
                 <WebView
-                  source={{ uri: getYouTubeEmbedUrl(savedVideoId) }}
+                  source={{
+                    html: getYouTubeEmbedHtml(savedVideoId),
+                    baseUrl: YOUTUBE_EMBED_ORIGIN,
+                  }}
                   style={styles.webview}
+                  originWhitelist={["*"]}
+                  javaScriptEnabled
+                  domStorageEnabled
                   allowsFullscreenVideo
                   allowsInlineMediaPlayback
                   mediaPlaybackRequiresUserAction={false}
+                  setSupportMultipleWindows={false}
                 />
               )
             ) : (
@@ -252,23 +264,23 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
   },
   titleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 8,
   },
   sectionTitle: {
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: "700",
     color: Colors.text,
   },
   editChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 5,
     backgroundColor: Colors.accentSoft,
     paddingHorizontal: 10,
@@ -278,7 +290,7 @@ const styles = StyleSheet.create({
   editChipText: {
     color: Colors.accent,
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: "700",
   },
   editorBox: {
     gap: 10,
@@ -312,13 +324,13 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   editorActions: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
+    flexDirection: "row",
+    justifyContent: "flex-end",
     gap: 8,
   },
   saveBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 6,
     backgroundColor: Colors.accent,
     paddingHorizontal: 14,
@@ -330,7 +342,7 @@ const styles = StyleSheet.create({
   },
   saveBtnText: {
     color: Colors.bg,
-    fontWeight: '700',
+    fontWeight: "700",
     fontSize: 13,
   },
   secondaryBtn: {
@@ -343,7 +355,7 @@ const styles = StyleSheet.create({
   },
   secondaryBtnText: {
     color: Colors.textSecondary,
-    fontWeight: '600',
+    fontWeight: "600",
     fontSize: 13,
   },
   dangerBtn: {
@@ -354,41 +366,41 @@ const styles = StyleSheet.create({
   },
   dangerBtnText: {
     color: Colors.danger,
-    fontWeight: '600',
+    fontWeight: "600",
     fontSize: 13,
   },
   playerSection: {
     gap: 10,
   },
   playerContainer: {
-    width: '100%',
+    width: "100%",
     aspectRatio: 16 / 9,
     borderRadius: 12,
-    overflow: 'hidden',
-    backgroundColor: '#000',
+    overflow: "hidden",
+    backgroundColor: "#000",
     borderWidth: 1,
     borderColor: Colors.border,
   },
   webview: {
     flex: 1,
-    backgroundColor: '#000',
+    backgroundColor: "#000",
   },
   thumbnailWrapper: {
     flex: 1,
   },
   thumbnail: {
-    width: '100%',
-    height: '100%',
+    width: "100%",
+    height: "100%",
   },
   playOverlay: {
-    position: 'absolute',
+    position: "absolute",
     top: 0,
     right: 0,
     bottom: 0,
     left: 0,
-    backgroundColor: 'rgba(11, 15, 23, 0.45)',
-    alignItems: 'center',
-    justifyContent: 'center',
+    backgroundColor: "rgba(11, 15, 23, 0.45)",
+    alignItems: "center",
+    justifyContent: "center",
     gap: 8,
   },
   playCircle: {
@@ -396,19 +408,19 @@ const styles = StyleSheet.create({
     height: 58,
     borderRadius: 29,
     backgroundColor: Colors.youtube,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     paddingLeft: 3,
   },
   playLabel: {
     color: Colors.text,
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   videoFooter: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     gap: 10,
   },
   urlPreview: {
@@ -417,8 +429,8 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   externalBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 6,
     backgroundColor: Colors.surfaceElevated,
     borderWidth: 1,
@@ -430,7 +442,7 @@ const styles = StyleSheet.create({
   externalBtnText: {
     color: Colors.text,
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   pressed: {
     opacity: 0.8,
