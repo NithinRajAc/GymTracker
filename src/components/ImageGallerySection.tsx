@@ -5,13 +5,13 @@ import {
   ActivityIndicator,
   Alert,
   Image,
-  Modal,
   Platform,
   Pressable,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import { ImageViewerModal } from '@/components/ImageViewerModal';
 import { Colors } from '@/theme/colors';
 import { ExerciseImage } from '@/types/workout';
 import { confirmAction } from '@/utils/confirm';
@@ -29,7 +29,7 @@ export function ImageGallerySection({
   onRemoveImage,
 }: ImageGallerySectionProps) {
   const [isPicking, setIsPicking] = useState(false);
-  const [previewImage, setPreviewImage] = useState<ExerciseImage | null>(null);
+  const [viewerIndex, setViewerIndex] = useState<number | null>(null);
 
   const handlePickFromLibrary = async () => {
     try {
@@ -101,9 +101,7 @@ export function ImageGallerySection({
       'Remove this photo from the exercise?',
       'Remove',
       () => {
-        if (previewImage?.id === image.id) {
-          setPreviewImage(null);
-        }
+        setViewerIndex(null);
         onRemoveImage(image.id);
       }
     );
@@ -163,11 +161,11 @@ export function ImageGallerySection({
         </View>
       ) : (
         <View style={styles.grid}>
-          {images.map((img) => (
+          {images.map((img, index) => (
             <View key={img.id} style={styles.thumbWrapper}>
               <Pressable
                 style={styles.thumbPressable}
-                onPress={() => setPreviewImage(img)}
+                onPress={() => setViewerIndex(index)}
               >
                 <Image source={{ uri: img.uri }} style={styles.thumbImage} />
               </Pressable>
@@ -183,38 +181,12 @@ export function ImageGallerySection({
         </View>
       )}
 
-      <Modal
-        visible={previewImage !== null}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setPreviewImage(null)}
-      >
-        <View style={styles.modalBackdrop}>
-          <View style={styles.modalTopBar}>
-            <Pressable
-              style={styles.modalBtn}
-              onPress={() => previewImage && handleDelete(previewImage)}
-            >
-              <Ionicons name="trash-outline" size={20} color={Colors.danger} />
-              <Text style={styles.modalDeleteText}>Remove</Text>
-            </Pressable>
-            <Pressable
-              style={styles.modalBtn}
-              onPress={() => setPreviewImage(null)}
-            >
-              <Ionicons name="close" size={22} color={Colors.text} />
-              <Text style={styles.modalCloseText}>Close</Text>
-            </Pressable>
-          </View>
-          {previewImage && (
-            <Image
-              source={{ uri: previewImage.uri }}
-              style={styles.fullImage}
-              resizeMode="contain"
-            />
-          )}
-        </View>
-      </Modal>
+      <ImageViewerModal
+        visible={viewerIndex !== null}
+        images={images}
+        initialIndex={viewerIndex ?? 0}
+        onClose={() => setViewerIndex(null)}
+      />
     </View>
   );
 }
@@ -338,45 +310,5 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.94)',
-    justifyContent: 'center',
-    padding: 16,
-  },
-  modalTopBar: {
-    position: 'absolute',
-    top: 52,
-    left: 16,
-    right: 16,
-    zIndex: 10,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  modalBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    backgroundColor: Colors.surfaceElevated,
-    paddingHorizontal: 14,
-    paddingVertical: 9,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  modalDeleteText: {
-    color: Colors.danger,
-    fontWeight: '600',
-    fontSize: 14,
-  },
-  modalCloseText: {
-    color: Colors.text,
-    fontWeight: '600',
-    fontSize: 14,
-  },
-  fullImage: {
-    width: '100%',
-    height: '75%',
   },
 });
