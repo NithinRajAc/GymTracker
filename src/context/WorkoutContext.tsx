@@ -45,6 +45,7 @@ interface WorkoutContextValue {
   dayOrder: DayId[];
   isLoading: boolean;
   reorderDays: (fromIndex: number, toIndex: number) => void;
+  reorderExercises: (dayId: DayId, fromIndex: number, toIndex: number) => void;
   updateDayName: (dayId: DayId, name: string) => void;
   updateDayCombination: (dayId: DayId, combination: string) => void;
   addExercise: (dayId: DayId, name: string) => Exercise;
@@ -67,6 +68,22 @@ const WorkoutContext = createContext<WorkoutContextValue | null>(null);
 
 function makeId(prefix: string): string {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+}
+
+function reorderList<T>(list: T[], fromIndex: number, toIndex: number): T[] {
+  if (
+    fromIndex === toIndex ||
+    fromIndex < 0 ||
+    toIndex < 0 ||
+    fromIndex >= list.length ||
+    toIndex >= list.length
+  ) {
+    return list;
+  }
+  const next = [...list];
+  const [moved] = next.splice(fromIndex, 1);
+  next.splice(toIndex, 0, moved);
+  return next;
 }
 
 function mergeWithDefaults(parsed: Record<string, unknown>): {
@@ -201,18 +218,8 @@ export function WorkoutProvider({ children }: { children: React.ReactNode }) {
   const reorderDays = useCallback(
     (fromIndex: number, toIndex: number) => {
       setDayOrder((prev) => {
-        if (
-          fromIndex === toIndex ||
-          fromIndex < 0 ||
-          toIndex < 0 ||
-          fromIndex >= prev.length ||
-          toIndex >= prev.length
-        ) {
-          return prev;
-        }
-        const next = [...prev];
-        const [moved] = next.splice(fromIndex, 1);
-        next.splice(toIndex, 0, moved);
+        const next = reorderList(prev, fromIndex, toIndex);
+        if (next === prev) return prev;
         persistDayOrder(next);
         return next;
       });
@@ -229,6 +236,24 @@ export function WorkoutProvider({ children }: { children: React.ReactNode }) {
       });
     },
     [persistSchedule]
+  );
+
+  const reorderExercises = useCallback(
+    (dayId: DayId, fromIndex: number, toIndex: number) => {
+      updateSchedule((prev) => {
+        const current = prev[dayId].exercises;
+        const next = reorderList(current, fromIndex, toIndex);
+        if (next === current) return prev;
+        return {
+          ...prev,
+          [dayId]: {
+            ...prev[dayId],
+            exercises: next,
+          },
+        };
+      });
+    },
+    [updateSchedule]
   );
 
   const updateDayName = useCallback(
@@ -395,6 +420,7 @@ export function WorkoutProvider({ children }: { children: React.ReactNode }) {
         dayOrder,
         isLoading,
         reorderDays,
+        reorderExercises,
         updateDayName,
         updateDayCombination,
         addExercise,

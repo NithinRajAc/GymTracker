@@ -1,6 +1,6 @@
-import { Ionicons } from '@expo/vector-icons';
-import { router, Stack, useLocalSearchParams } from 'expo-router';
-import React, { useState } from 'react';
+import { Ionicons } from "@expo/vector-icons";
+import { router, Stack, useLocalSearchParams } from "expo-router";
+import React, { useState } from "react";
 import {
   Alert,
   KeyboardAvoidingView,
@@ -11,18 +11,19 @@ import {
   Text,
   TextInput,
   View,
-} from 'react-native';
-import { useWorkouts } from '@/context/WorkoutContext';
-import { DAY_ORDER } from '@/data/sampleWorkouts';
-import { Colors } from '@/theme/colors';
-import { DayId, Exercise } from '@/types/workout';
-import { confirmAction } from '@/utils/confirm';
+} from "react-native";
+import { DraggableReorderList } from "@/components/DraggableReorderList";
+import { useWorkouts } from "@/context/WorkoutContext";
+import { DAY_ORDER } from "@/data/sampleWorkouts";
+import { Colors } from "@/theme/colors";
+import { DayId, Exercise } from "@/types/workout";
+import { confirmAction } from "@/utils/confirm";
 
 export default function DayDetailsScreen() {
   const params = useLocalSearchParams<{ dayId: string }>();
   const rawDayId = Array.isArray(params.dayId) ? params.dayId[0] : params.dayId;
   const isValidDay = DAY_ORDER.includes(rawDayId as DayId);
-  const dayId = (isValidDay ? rawDayId : 'day1') as DayId;
+  const dayId = (isValidDay ? rawDayId : "day1") as DayId;
 
   const {
     schedule,
@@ -31,8 +32,11 @@ export default function DayDetailsScreen() {
     addExercise,
     updateExercise,
     deleteExercise,
+    reorderExercises,
   } = useWorkouts();
   const day = schedule[dayId];
+
+  const [isDraggingExercise, setIsDraggingExercise] = useState(false);
 
   const [isEditingDayName, setIsEditingDayName] = useState(false);
   const [dayNameDraft, setDayNameDraft] = useState(day.name);
@@ -41,17 +45,17 @@ export default function DayDetailsScreen() {
   const [comboDraft, setComboDraft] = useState(day.combination);
 
   const [isAddingExercise, setIsAddingExercise] = useState(false);
-  const [newExerciseName, setNewExerciseName] = useState('');
+  const [newExerciseName, setNewExerciseName] = useState("");
 
   const [editingExerciseId, setEditingExerciseId] = useState<string | null>(
-    null
+    null,
   );
-  const [exerciseNameDraft, setExerciseNameDraft] = useState('');
+  const [exerciseNameDraft, setExerciseNameDraft] = useState("");
 
   if (!isValidDay) {
     return (
       <View style={styles.errorContainer}>
-        <Stack.Screen options={{ title: 'Day Not Found' }} />
+        <Stack.Screen options={{ title: "Day Not Found" }} />
         <Text style={styles.errorText}>Workout day not found.</Text>
         <Pressable style={styles.backBtn} onPress={() => router.back()}>
           <Text style={styles.backBtnText}>Go Back</Text>
@@ -63,7 +67,7 @@ export default function DayDetailsScreen() {
   const handleSaveDayName = () => {
     const trimmed = dayNameDraft.trim();
     if (!trimmed) {
-      Alert.alert('Name Required', 'Day title cannot be empty.');
+      Alert.alert("Name Required", "Day title cannot be empty.");
       return;
     }
     updateDayName(day.id, trimmed);
@@ -79,13 +83,13 @@ export default function DayDetailsScreen() {
     const trimmed = newExerciseName.trim();
     if (!trimmed) {
       Alert.alert(
-        'Name Required',
-        'Please enter an equipment or exercise name.'
+        "Name Required",
+        "Please enter an equipment or exercise name.",
       );
       return;
     }
     addExercise(day.id, trimmed);
-    setNewExerciseName('');
+    setNewExerciseName("");
     setIsAddingExercise(false);
   };
 
@@ -97,7 +101,7 @@ export default function DayDetailsScreen() {
   const saveExerciseName = (exerciseId: string) => {
     const trimmed = exerciseNameDraft.trim();
     if (!trimmed) {
-      Alert.alert('Name Required', 'Exercise name cannot be empty.');
+      Alert.alert("Name Required", "Exercise name cannot be empty.");
       return;
     }
     updateExercise(day.id, exerciseId, { name: trimmed });
@@ -106,20 +110,21 @@ export default function DayDetailsScreen() {
 
   const handleDeleteExercise = (exercise: Exercise) => {
     confirmAction(
-      'Delete Exercise',
+      "Delete Exercise",
       `Remove "${exercise.name}" from ${day.name}?`,
-      'Delete',
-      () => deleteExercise(day.id, exercise.id)
+      "Delete",
+      () => deleteExercise(day.id, exercise.id),
     );
   };
 
   return (
     <KeyboardAvoidingView
       style={styles.flex}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
       <Stack.Screen options={{ title: day.name }} />
       <ScrollView
+        scrollEnabled={!isDraggingExercise}
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
@@ -275,7 +280,8 @@ export default function DayDetailsScreen() {
                 }}
               >
                 <Text style={styles.comboTitle}>
-                  {day.combination || 'Tap to set combination (e.g. Chest and Triceps)'}
+                  {day.combination ||
+                    "Tap to set combination (e.g. Chest and Triceps)"}
                 </Text>
               </Pressable>
             )}
@@ -292,19 +298,16 @@ export default function DayDetailsScreen() {
           </View>
 
           <Pressable
-            style={({ pressed }) => [
-              styles.addBtn,
-              pressed && styles.pressed,
-            ]}
+            style={({ pressed }) => [styles.addBtn, pressed && styles.pressed]}
             onPress={() => setIsAddingExercise((prev) => !prev)}
           >
             <Ionicons
-              name={isAddingExercise ? 'close' : 'add'}
+              name={isAddingExercise ? "close" : "add"}
               size={18}
               color={Colors.bg}
             />
             <Text style={styles.addBtnText}>
-              {isAddingExercise ? 'Close' : 'Add Exercise'}
+              {isAddingExercise ? "Close" : "Add Exercise"}
             </Text>
           </Pressable>
         </View>
@@ -331,7 +334,7 @@ export default function DayDetailsScreen() {
                   pressed && styles.pressed,
                 ]}
                 onPress={() => {
-                  setNewExerciseName('');
+                  setNewExerciseName("");
                   setIsAddingExercise(false);
                 }}
               >
@@ -353,160 +356,190 @@ export default function DayDetailsScreen() {
 
         {day.exercises.length === 0 ? (
           <View style={styles.emptyBox}>
-            <Ionicons name="barbell-outline" size={32} color={Colors.textMuted} />
+            <Ionicons
+              name="barbell-outline"
+              size={32}
+              color={Colors.textMuted}
+            />
             <Text style={styles.emptyTitle}>No exercises added yet</Text>
             <Text style={styles.emptySubtitle}>
-              Tap &ldquo;Add Exercise&rdquo; to add equipment or exercises for{' '}
+              Tap &ldquo;Add Exercise&rdquo; to add equipment or exercises for{" "}
               {day.name}.
             </Text>
           </View>
         ) : (
-          <View style={styles.list}>
-            {day.exercises.map((exercise, index) => {
-              const isRenaming = editingExerciseId === exercise.id;
-              const photoCount = exercise.images.length;
-              const hasVideo = exercise.youtubeUrl.trim().length > 0;
-              const hasWeight = exercise.lastWeight.trim().length > 0;
+          <View style={styles.listSection}>
+            {day.exercises.length > 1 && (
+              <Text style={styles.reorderHint}>
+                Hold &amp; drag any item to change order
+              </Text>
+            )}
+            <DraggableReorderList
+              items={day.exercises}
+              keyExtractor={(ex) => ex.id}
+              gap={12}
+              dragDisabled={editingExerciseId !== null}
+              isItemDragDisabled={(ex) => editingExerciseId === ex.id}
+              onItemPress={(exercise) =>
+                router.push(`/exercise/${day.id}/${exercise.id}`)
+              }
+              onReorder={(fromIndex, toIndex) =>
+                reorderExercises(day.id, fromIndex, toIndex)
+              }
+              onDragActiveChange={setIsDraggingExercise}
+              renderItem={(exercise, { displayIndex, isDragging }) => {
+                const isRenaming = editingExerciseId === exercise.id;
+                const photoCount = exercise.images.length;
+                const hasVideo = exercise.youtubeUrl.trim().length > 0;
+                const hasWeight = exercise.lastWeight.trim().length > 0;
 
-              if (isRenaming) {
+                if (isRenaming) {
+                  return (
+                    <View style={styles.renameCard}>
+                      <TextInput
+                        style={styles.input}
+                        value={exerciseNameDraft}
+                        onChangeText={setExerciseNameDraft}
+                        placeholder="Exercise or equipment name"
+                        placeholderTextColor={Colors.textMuted}
+                        autoFocus
+                        returnKeyType="done"
+                        onSubmitEditing={() => saveExerciseName(exercise.id)}
+                      />
+                      <View style={styles.inlineActions}>
+                        <Pressable
+                          style={styles.cancelBtn}
+                          onPress={() => setEditingExerciseId(null)}
+                        >
+                          <Text style={styles.cancelBtnText}>Cancel</Text>
+                        </Pressable>
+                        <Pressable
+                          style={styles.saveBtn}
+                          onPress={() => saveExerciseName(exercise.id)}
+                        >
+                          <Ionicons
+                            name="checkmark"
+                            size={16}
+                            color={Colors.bg}
+                          />
+                          <Text style={styles.saveBtnText}>Save</Text>
+                        </Pressable>
+                      </View>
+                    </View>
+                  );
+                }
+
                 return (
-                  <View key={exercise.id} style={styles.renameCard}>
-                    <TextInput
-                      style={styles.input}
-                      value={exerciseNameDraft}
-                      onChangeText={setExerciseNameDraft}
-                      placeholder="Exercise or equipment name"
-                      placeholderTextColor={Colors.textMuted}
-                      autoFocus
-                      returnKeyType="done"
-                      onSubmitEditing={() => saveExerciseName(exercise.id)}
-                    />
-                    <View style={styles.inlineActions}>
+                  <View
+                    style={[
+                      styles.exerciseCard,
+                      isDragging && styles.exerciseCardDragging,
+                    ]}
+                  >
+                    <View style={styles.exerciseMainPress}>
+                      <View style={styles.indexCircle}>
+                        <Text style={styles.indexText}>{displayIndex + 1}</Text>
+                      </View>
+
+                      <View style={styles.exerciseInfo}>
+                        <View style={styles.exerciseNameRow}>
+                          <Text style={styles.exerciseName}>
+                            {exercise.name}
+                          </Text>
+                          {hasWeight && (
+                            <View style={styles.weightPill}>
+                              <Text style={styles.weightPillText}>
+                                {exercise.lastWeight.trim()} kg
+                              </Text>
+                            </View>
+                          )}
+                        </View>
+                        {exercise.notes.trim().length > 0 && (
+                          <Text style={styles.exerciseNotes} numberOfLines={1}>
+                            {exercise.notes.replace(/\n+/g, " • ")}
+                          </Text>
+                        )}
+                        {(photoCount > 0 || hasVideo) && (
+                          <View style={styles.mediaBadges}>
+                            {photoCount > 0 && (
+                              <View style={styles.mediaBadge}>
+                                <Ionicons
+                                  name="image-outline"
+                                  size={12}
+                                  color={Colors.blue}
+                                />
+                                <Text style={styles.mediaBadgeBlue}>
+                                  {photoCount}{" "}
+                                  {photoCount === 1 ? "photo" : "photos"}
+                                </Text>
+                              </View>
+                            )}
+                            {hasVideo && (
+                              <View style={styles.mediaBadge}>
+                                <Ionicons
+                                  name="logo-youtube"
+                                  size={12}
+                                  color={Colors.youtube}
+                                />
+                                <Text style={styles.mediaBadgeRed}>
+                                  YouTube
+                                </Text>
+                              </View>
+                            )}
+                          </View>
+                        )}
+                      </View>
+
+                      <Ionicons
+                        name="chevron-forward"
+                        size={18}
+                        color={Colors.textMuted}
+                      />
+                    </View>
+
+                    <View style={styles.cardFooterActions}>
                       <Pressable
-                        style={styles.cancelBtn}
-                        onPress={() => setEditingExerciseId(null)}
-                      >
-                        <Text style={styles.cancelBtnText}>Cancel</Text>
-                      </Pressable>
-                      <Pressable
-                        style={styles.saveBtn}
-                        onPress={() => saveExerciseName(exercise.id)}
+                        style={({ pressed }) => [
+                          styles.footerIconBtn,
+                          pressed && styles.pressed,
+                        ]}
+                        onPress={(e) => {
+                          e.stopPropagation?.();
+                          startEditingExerciseName(exercise);
+                        }}
                       >
                         <Ionicons
-                          name="checkmark"
-                          size={16}
-                          color={Colors.bg}
+                          name="pencil-outline"
+                          size={14}
+                          color={Colors.textSecondary}
                         />
-                        <Text style={styles.saveBtnText}>Save</Text>
+                        <Text style={styles.footerIconText}>Rename</Text>
+                      </Pressable>
+
+                      <View style={styles.footerDivider} />
+
+                      <Pressable
+                        style={({ pressed }) => [
+                          styles.footerIconBtn,
+                          pressed && styles.pressed,
+                        ]}
+                        onPress={(e) => {
+                          e.stopPropagation?.();
+                          handleDeleteExercise(exercise);
+                        }}
+                      >
+                        <Ionicons
+                          name="trash-outline"
+                          size={14}
+                          color={Colors.danger}
+                        />
+                        <Text style={styles.footerDeleteText}>Delete</Text>
                       </Pressable>
                     </View>
                   </View>
                 );
-              }
-
-              return (
-                <View key={exercise.id} style={styles.exerciseCard}>
-                  <Pressable
-                    style={({ pressed }) => [
-                      styles.exerciseMainPress,
-                      pressed && styles.pressed,
-                    ]}
-                    onPress={() =>
-                      router.push(`/exercise/${day.id}/${exercise.id}`)
-                    }
-                  >
-                    <View style={styles.indexCircle}>
-                      <Text style={styles.indexText}>{index + 1}</Text>
-                    </View>
-
-                    <View style={styles.exerciseInfo}>
-                      <View style={styles.exerciseNameRow}>
-                        <Text style={styles.exerciseName}>{exercise.name}</Text>
-                        {hasWeight && (
-                          <View style={styles.weightPill}>
-                            <Text style={styles.weightPillText}>
-                              {exercise.lastWeight.trim()} kg
-                            </Text>
-                          </View>
-                        )}
-                      </View>
-                      {exercise.notes.trim().length > 0 && (
-                        <Text style={styles.exerciseNotes} numberOfLines={1}>
-                          {exercise.notes.replace(/\n+/g, ' • ')}
-                        </Text>
-                      )}
-                      {(photoCount > 0 || hasVideo) && (
-                        <View style={styles.mediaBadges}>
-                          {photoCount > 0 && (
-                            <View style={styles.mediaBadge}>
-                              <Ionicons
-                                name="image-outline"
-                                size={12}
-                                color={Colors.blue}
-                              />
-                              <Text style={styles.mediaBadgeBlue}>
-                                {photoCount}{' '}
-                                {photoCount === 1 ? 'photo' : 'photos'}
-                              </Text>
-                            </View>
-                          )}
-                          {hasVideo && (
-                            <View style={styles.mediaBadge}>
-                              <Ionicons
-                                name="logo-youtube"
-                                size={12}
-                                color={Colors.youtube}
-                              />
-                              <Text style={styles.mediaBadgeRed}>YouTube</Text>
-                            </View>
-                          )}
-                        </View>
-                      )}
-                    </View>
-
-                    <Ionicons
-                      name="chevron-forward"
-                      size={18}
-                      color={Colors.textMuted}
-                    />
-                  </Pressable>
-
-                  <View style={styles.cardFooterActions}>
-                    <Pressable
-                      style={({ pressed }) => [
-                        styles.footerIconBtn,
-                        pressed && styles.pressed,
-                      ]}
-                      onPress={() => startEditingExerciseName(exercise)}
-                    >
-                      <Ionicons
-                        name="pencil-outline"
-                        size={14}
-                        color={Colors.textSecondary}
-                      />
-                      <Text style={styles.footerIconText}>Rename</Text>
-                    </Pressable>
-
-                    <View style={styles.footerDivider} />
-
-                    <Pressable
-                      style={({ pressed }) => [
-                        styles.footerIconBtn,
-                        pressed && styles.pressed,
-                      ]}
-                      onPress={() => handleDeleteExercise(exercise)}
-                    >
-                      <Ionicons
-                        name="trash-outline"
-                        size={14}
-                        color={Colors.danger}
-                      />
-                      <Text style={styles.footerDeleteText}>Delete</Text>
-                    </Pressable>
-                  </View>
-                </View>
-              );
-            })}
+              }}
+            />
           </View>
         )}
       </ScrollView>
@@ -522,8 +555,8 @@ const styles = StyleSheet.create({
   errorContainer: {
     flex: 1,
     backgroundColor: Colors.bg,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     padding: 24,
     gap: 16,
   },
@@ -539,7 +572,7 @@ const styles = StyleSheet.create({
   },
   backBtnText: {
     color: Colors.bg,
-    fontWeight: '700',
+    fontWeight: "700",
   },
   scrollContent: {
     padding: 18,
@@ -555,8 +588,8 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   dayBadgeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 10,
   },
   dayPill: {
@@ -566,7 +599,7 @@ const styles = StyleSheet.create({
   },
   dayPillText: {
     fontSize: 12,
-    fontWeight: '800',
+    fontWeight: "800",
     letterSpacing: 0.7,
   },
   dayTitlePress: {
@@ -574,7 +607,7 @@ const styles = StyleSheet.create({
   },
   dayTitle: {
     fontSize: 28,
-    fontWeight: '800',
+    fontWeight: "800",
     color: Colors.text,
   },
   comboBlock: {
@@ -584,19 +617,19 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   comboLabelRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
   },
   comboLabel: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: "700",
     color: Colors.textMuted,
     letterSpacing: 0.9,
   },
   editPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 4,
     backgroundColor: Colors.accentSoft,
     paddingHorizontal: 10,
@@ -606,11 +639,11 @@ const styles = StyleSheet.create({
   editPillText: {
     color: Colors.accent,
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: "700",
   },
   comboTitle: {
     fontSize: 20,
-    fontWeight: '700',
+    fontWeight: "700",
     color: Colors.accent,
   },
   comboEditBox: {
@@ -625,21 +658,21 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
     color: Colors.text,
     fontSize: 16,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   sectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
   },
   sectionTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 8,
   },
   sectionTitle: {
     fontSize: 18,
-    fontWeight: '700',
+    fontWeight: "700",
     color: Colors.text,
   },
   countBadge: {
@@ -653,11 +686,11 @@ const styles = StyleSheet.create({
   countText: {
     color: Colors.textSecondary,
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: "700",
   },
   addBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 5,
     backgroundColor: Colors.accent,
     paddingHorizontal: 12,
@@ -667,7 +700,7 @@ const styles = StyleSheet.create({
   addBtnText: {
     color: Colors.bg,
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: "700",
   },
   addCard: {
     backgroundColor: Colors.surface,
@@ -680,7 +713,7 @@ const styles = StyleSheet.create({
   addCardLabel: {
     color: Colors.textSecondary,
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   input: {
     backgroundColor: Colors.surfaceInput,
@@ -693,8 +726,8 @@ const styles = StyleSheet.create({
     fontSize: 15,
   },
   inlineActions: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
+    flexDirection: "row",
+    justifyContent: "flex-end",
     gap: 8,
   },
   cancelBtn: {
@@ -708,11 +741,11 @@ const styles = StyleSheet.create({
   cancelBtnText: {
     color: Colors.textSecondary,
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   saveBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 5,
     backgroundColor: Colors.accent,
     paddingHorizontal: 14,
@@ -722,31 +755,36 @@ const styles = StyleSheet.create({
   saveBtnText: {
     color: Colors.bg,
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: "700",
   },
   emptyBox: {
     backgroundColor: Colors.surface,
     borderRadius: 16,
     borderWidth: 1,
-    borderStyle: 'dashed',
+    borderStyle: "dashed",
     borderColor: Colors.border,
     padding: 28,
-    alignItems: 'center',
+    alignItems: "center",
     gap: 8,
   },
   emptyTitle: {
     color: Colors.text,
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: "700",
   },
   emptySubtitle: {
     color: Colors.textMuted,
     fontSize: 13,
-    textAlign: 'center',
+    textAlign: "center",
     lineHeight: 19,
   },
-  list: {
-    gap: 12,
+  listSection: {
+    gap: 10,
+  },
+  reorderHint: {
+    fontSize: 12,
+    color: Colors.textMuted,
+    marginTop: -4,
   },
   renameCard: {
     backgroundColor: Colors.surface,
@@ -761,11 +799,19 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     borderWidth: 1,
     borderColor: Colors.border,
-    overflow: 'hidden',
+    overflow: "hidden",
+  },
+  exerciseCardDragging: {
+    borderColor: Colors.accent,
+    backgroundColor: Colors.surfaceElevated,
+    shadowColor: Colors.accent,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.28,
+    shadowRadius: 12,
   },
   exerciseMainPress: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 12,
     padding: 14,
   },
@@ -776,12 +822,12 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.surfaceElevated,
     borderWidth: 1,
     borderColor: Colors.border,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   indexText: {
     color: Colors.textSecondary,
-    fontWeight: '700',
+    fontWeight: "700",
     fontSize: 14,
   },
   exerciseInfo: {
@@ -789,21 +835,21 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   exerciseNameRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     gap: 8,
   },
   exerciseName: {
     flex: 1,
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: "700",
     color: Colors.text,
   },
   weightPill: {
     backgroundColor: Colors.accentSoft,
     borderWidth: 1,
-    borderColor: 'rgba(163, 230, 53, 0.35)',
+    borderColor: "rgba(163, 230, 53, 0.35)",
     paddingHorizontal: 9,
     paddingVertical: 3,
     borderRadius: 999,
@@ -811,56 +857,56 @@ const styles = StyleSheet.create({
   weightPillText: {
     color: Colors.accent,
     fontSize: 12,
-    fontWeight: '800',
+    fontWeight: "800",
   },
   exerciseNotes: {
     fontSize: 13,
     color: Colors.textMuted,
   },
   mediaBadges: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 10,
     marginTop: 2,
   },
   mediaBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 4,
   },
   mediaBadgeBlue: {
     color: Colors.blue,
     fontSize: 11,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   mediaBadgeRed: {
     color: Colors.youtube,
     fontSize: 11,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   cardFooterActions: {
-    flexDirection: 'row',
+    flexDirection: "row",
     borderTopWidth: 1,
     borderTopColor: Colors.border,
     backgroundColor: Colors.surfaceInput,
   },
   footerIconBtn: {
     flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
     gap: 6,
     paddingVertical: 9,
   },
   footerIconText: {
     color: Colors.textSecondary,
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   footerDeleteText: {
     color: Colors.danger,
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   footerDivider: {
     width: 1,
