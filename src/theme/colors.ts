@@ -19,5 +19,7 @@ export const Colors = {
   dangerSoft: 'rgba(248, 113, 113, 0.14)',
   youtube: '#FF3B30',
   youtubeSoft: 'rgba(255, 59, 48, 0.14)',
+  instagram: '#E1306C',
+  instagramSoft: 'rgba(225, 48, 108, 0.14)',
   success: '#34D399',
 } as const;

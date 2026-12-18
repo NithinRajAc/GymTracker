@@ -19,6 +19,7 @@ export interface Exercise {
   notes: string;
   images: ExerciseImage[];
   youtubeUrls: string[];
+  instagramUrls: string[];
 }
 
 export interface WorkoutDay {

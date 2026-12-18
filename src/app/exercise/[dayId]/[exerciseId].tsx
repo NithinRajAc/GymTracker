@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ImageGallerySection } from '@/components/ImageGallerySection';
+import { InstagramSection } from '@/components/InstagramSection';
 import { YouTubeSection } from '@/components/YouTubeSection';
 import { useWorkouts } from '@/context/WorkoutContext';
 import { DAY_ORDER } from '@/data/sampleWorkouts';
@@ -27,7 +28,8 @@ export default function ExerciseDetailsScreen() {
   const keyboardHeight = useKeyboardHeight();
   const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null);
   const youtubeYRef = useRef(0);
-  const scrollToYouTubePendingRef = useRef(false);
+  const instagramYRef = useRef(0);
+  const pendingScrollYRef = useRef<number | null>(null);
   const params = useLocalSearchParams<{ dayId: string; exerciseId: string }>();
   const rawDayId = Array.isArray(params.dayId) ? params.dayId[0] : params.dayId;
   const rawExerciseId = Array.isArray(params.exerciseId)
@@ -57,16 +59,28 @@ export default function ExerciseDetailsScreen() {
   const [notesDraft, setNotesDraft] = useState<string | null>(null);
 
   useEffect(() => {
-    if (keyboardHeight > 0 && scrollToYouTubePendingRef.current) {
-      scrollToYouTubePendingRef.current = false;
+    if (keyboardHeight > 0 && pendingScrollYRef.current !== null) {
+      const targetY = pendingScrollYRef.current;
+      pendingScrollYRef.current = null;
       requestAnimationFrame(() => {
         scrollViewRef.current?.scrollTo({
-          y: Math.max(0, youtubeYRef.current - 24),
+          y: Math.max(0, targetY - 24),
           animated: true,
         });
       });
     }
   }, [keyboardHeight]);
+
+  const scrollSectionIntoView = (sectionY: number) => {
+    if (keyboardHeight > 0) {
+      scrollViewRef.current?.scrollTo({
+        y: Math.max(0, sectionY - 24),
+        animated: true,
+      });
+    } else {
+      pendingScrollYRef.current = sectionY;
+    }
+  };
 
   if (!exercise) {
     return (
@@ -391,16 +405,22 @@ export default function ExerciseDetailsScreen() {
             onSaveUrls={(urls) =>
               updateExercise(day.id, exercise.id, { youtubeUrls: urls })
             }
-            onInputFocus={() => {
-              if (keyboardHeight > 0) {
-                scrollViewRef.current?.scrollTo({
-                  y: Math.max(0, youtubeYRef.current - 24),
-                  animated: true,
-                });
-              } else {
-                scrollToYouTubePendingRef.current = true;
-              }
-            }}
+            onInputFocus={() => scrollSectionIntoView(youtubeYRef.current)}
+          />
+        </View>
+
+        {/* Instagram Videos Section */}
+        <View
+          onLayout={(e) => {
+            instagramYRef.current = e.nativeEvent.layout.y;
+          }}
+        >
+          <InstagramSection
+            instagramUrls={exercise.instagramUrls}
+            onSaveUrls={(urls) =>
+              updateExercise(day.id, exercise.id, { instagramUrls: urls })
+            }
+            onInputFocus={() => scrollSectionIntoView(instagramYRef.current)}
           />
         </View>
 

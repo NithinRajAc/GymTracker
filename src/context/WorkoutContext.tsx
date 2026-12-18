@@ -142,6 +142,12 @@ function mergeWithDefaults(parsed: Record<string, unknown>): {
                 notes: typeof ex.notes === 'string' ? ex.notes : '',
                 images: Array.isArray(ex.images) ? ex.images : [],
                 youtubeUrls: migratedUrls,
+                instagramUrls: Array.isArray(legacyEx.instagramUrls)
+                  ? legacyEx.instagramUrls.filter(
+                      (u): u is string =>
+                        typeof u === 'string' && u.trim().length > 0
+                    )
+                  : [],
               };
             })
           : defaults[dayId].exercises,
@@ -309,6 +315,7 @@ export function WorkoutProvider({ children }: { children: React.ReactNode }) {
         notes: '',
         images: [],
         youtubeUrls: [],
+        instagramUrls: [],
       };
 
       updateSchedule((prev) => ({

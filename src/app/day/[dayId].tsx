@@ -401,6 +401,7 @@ export default function DayDetailsScreen() {
                 const isRenaming = editingExerciseId === exercise.id;
                 const photoCount = exercise.images.length;
                 const videoCount = exercise.youtubeUrls.length;
+                const instagramCount = exercise.instagramUrls.length;
                 const hasWeight = exercise.lastWeight.trim().length > 0;
 
                 if (isRenaming) {
@@ -469,7 +470,9 @@ export default function DayDetailsScreen() {
                             {exercise.notes.replace(/\n+/g, " • ")}
                           </Text>
                         )}
-                        {(photoCount > 0 || videoCount > 0) && (
+                        {(photoCount > 0 ||
+                          videoCount > 0 ||
+                          instagramCount > 0) && (
                           <View style={styles.mediaBadges}>
                             {photoCount > 0 && (
                               <View style={styles.mediaBadge}>
@@ -495,6 +498,20 @@ export default function DayDetailsScreen() {
                                   {videoCount === 1
                                     ? "YouTube"
                                     : `${videoCount} videos`}
+                                </Text>
+                              </View>
+                            )}
+                            {instagramCount > 0 && (
+                              <View style={styles.mediaBadge}>
+                                <Ionicons
+                                  name="logo-instagram"
+                                  size={12}
+                                  color={Colors.instagram}
+                                />
+                                <Text style={styles.mediaBadgeInstagram}>
+                                  {instagramCount === 1
+                                    ? "Instagram"
+                                    : `${instagramCount} reels`}
                                 </Text>
                               </View>
                             )}
@@ -893,6 +910,11 @@ const styles = StyleSheet.create({
   },
   mediaBadgeRed: {
     color: Colors.youtube,
+    fontSize: 11,
+    fontWeight: "600",
+  },
+  mediaBadgeInstagram: {
+    color: Colors.instagram,
     fontSize: 11,
     fontWeight: "600",
   },
