@@ -15,7 +15,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors } from '@/theme/colors';
 import { ExerciseImage } from '@/types/workout';
 
@@ -276,8 +276,13 @@ interface ImageViewerModalProps {
 function ImageViewerContent({
   images,
   initialIndex,
+  topInset,
+  bottomInset,
   onClose,
-}: Omit<ImageViewerModalProps, 'visible'>) {
+}: Omit<ImageViewerModalProps, 'visible'> & {
+  topInset: number;
+  bottomInset: number;
+}) {
   const { width, height } = useWindowDimensions();
   const safeInitialIndex = Math.min(
     Math.max(initialIndex, 0),
@@ -307,7 +312,12 @@ function ImageViewerContent({
   };
 
   return (
-    <SafeAreaView style={styles.modalContainer} edges={['top', 'bottom']}>
+    <View
+      style={[
+        styles.modalContainer,
+        { paddingTop: topInset, paddingBottom: bottomInset },
+      ]}
+    >
       {/* Compact Top Bar Above Image */}
       <View style={styles.topBar}>
         <View style={styles.counterPill}>
@@ -447,7 +457,7 @@ function ImageViewerContent({
           <View style={styles.navPlaceholder} />
         )}
       </View>
-    </SafeAreaView>
+    </View>
   );
 }
 
@@ -457,6 +467,8 @@ export function ImageViewerModal({
   initialIndex,
   onClose,
 }: ImageViewerModalProps) {
+  const insets = useSafeAreaInsets();
+
   return (
     <Modal
       visible={visible}
@@ -468,6 +480,8 @@ export function ImageViewerModal({
         <ImageViewerContent
           images={images}
           initialIndex={initialIndex}
+          topInset={insets.top}
+          bottomInset={insets.bottom}
           onClose={onClose}
         />
       ) : null}

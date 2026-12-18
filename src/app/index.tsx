@@ -9,13 +9,14 @@ import {
   Text,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DraggableDayList } from '@/components/DraggableDayList';
 import { useWorkouts } from '@/context/WorkoutContext';
 import { Colors } from '@/theme/colors';
 import { confirmAction } from '@/utils/confirm';
 
 export default function HomeScreen() {
+  const insets = useSafeAreaInsets();
   const {
     schedule,
     dayOrder,
@@ -49,7 +50,10 @@ export default function HomeScreen() {
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
       <ScrollView
         scrollEnabled={!isDragging}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingBottom: insets.bottom + 36 },
+        ]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >

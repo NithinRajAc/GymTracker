@@ -12,6 +12,7 @@ import {
   TextInput,
   View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { DraggableReorderList } from "@/components/DraggableReorderList";
 import { useWorkouts } from "@/context/WorkoutContext";
 import { DAY_ORDER } from "@/data/sampleWorkouts";
@@ -20,6 +21,7 @@ import { DayId, Exercise } from "@/types/workout";
 import { confirmAction } from "@/utils/confirm";
 
 export default function DayDetailsScreen() {
+  const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ dayId: string }>();
   const rawDayId = Array.isArray(params.dayId) ? params.dayId[0] : params.dayId;
   const isValidDay = DAY_ORDER.includes(rawDayId as DayId);
@@ -125,7 +127,10 @@ export default function DayDetailsScreen() {
       <Stack.Screen options={{ title: day.name }} />
       <ScrollView
         scrollEnabled={!isDraggingExercise}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingBottom: insets.bottom + 56 },
+        ]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >

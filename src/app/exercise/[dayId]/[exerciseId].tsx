@@ -12,6 +12,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ImageGallerySection } from '@/components/ImageGallerySection';
 import { YouTubeSection } from '@/components/YouTubeSection';
 import { useWorkouts } from '@/context/WorkoutContext';
@@ -21,6 +22,7 @@ import { DayId } from '@/types/workout';
 import { confirmAction } from '@/utils/confirm';
 
 export default function ExerciseDetailsScreen() {
+  const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ dayId: string; exerciseId: string }>();
   const rawDayId = Array.isArray(params.dayId) ? params.dayId[0] : params.dayId;
   const rawExerciseId = Array.isArray(params.exerciseId)
@@ -132,7 +134,10 @@ export default function ExerciseDetailsScreen() {
     >
       <Stack.Screen options={{ title: exercise.name }} />
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingBottom: insets.bottom + 64 },
+        ]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
