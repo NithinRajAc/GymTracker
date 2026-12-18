@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Alert,
   KeyboardAvoidingView,
@@ -17,12 +17,17 @@ import { ImageGallerySection } from '@/components/ImageGallerySection';
 import { YouTubeSection } from '@/components/YouTubeSection';
 import { useWorkouts } from '@/context/WorkoutContext';
 import { DAY_ORDER } from '@/data/sampleWorkouts';
+import { useKeyboardHeight } from '@/hooks/useKeyboardHeight';
 import { Colors } from '@/theme/colors';
 import { DayId } from '@/types/workout';
 import { confirmAction } from '@/utils/confirm';
 
 export default function ExerciseDetailsScreen() {
   const insets = useSafeAreaInsets();
+  const keyboardHeight = useKeyboardHeight();
+  const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null);
+  const youtubeYRef = useRef(0);
+  const scrollToYouTubePendingRef = useRef(false);
   const params = useLocalSearchParams<{ dayId: string; exerciseId: string }>();
   const rawDayId = Array.isArray(params.dayId) ? params.dayId[0] : params.dayId;
   const rawExerciseId = Array.isArray(params.exerciseId)
@@ -50,6 +55,18 @@ export default function ExerciseDetailsScreen() {
 
   const [weightDraft, setWeightDraft] = useState<string | null>(null);
   const [notesDraft, setNotesDraft] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (keyboardHeight > 0 && scrollToYouTubePendingRef.current) {
+      scrollToYouTubePendingRef.current = false;
+      requestAnimationFrame(() => {
+        scrollViewRef.current?.scrollTo({
+          y: Math.max(0, youtubeYRef.current - 24),
+          animated: true,
+        });
+      });
+    }
+  }, [keyboardHeight]);
 
   if (!exercise) {
     return (
@@ -127,6 +144,9 @@ export default function ExerciseDetailsScreen() {
     );
   };
 
+  const androidKeyboardPadding =
+    Platform.OS === 'android' && keyboardHeight > 0 ? keyboardHeight + 28 : 0;
+
   return (
     <KeyboardAvoidingView
       style={styles.flex}
@@ -134,9 +154,10 @@ export default function ExerciseDetailsScreen() {
     >
       <Stack.Screen options={{ title: exercise.name }} />
       <ScrollView
+        ref={scrollViewRef}
         contentContainerStyle={[
           styles.scrollContent,
-          { paddingBottom: insets.bottom + 64 },
+          { paddingBottom: Math.max(insets.bottom + 64, androidKeyboardPadding) },
         ]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
@@ -360,12 +381,28 @@ export default function ExerciseDetailsScreen() {
         />
 
         {/* YouTube Video URL & Player */}
-        <YouTubeSection
-          youtubeUrl={exercise.youtubeUrl}
-          onSaveUrl={(url) =>
-            updateExercise(day.id, exercise.id, { youtubeUrl: url })
-          }
-        />
+        <View
+          onLayout={(e) => {
+            youtubeYRef.current = e.nativeEvent.layout.y;
+          }}
+        >
+          <YouTubeSection
+            youtubeUrl={exercise.youtubeUrl}
+            onSaveUrl={(url) =>
+              updateExercise(day.id, exercise.id, { youtubeUrl: url })
+            }
+            onInputFocus={() => {
+              if (keyboardHeight > 0) {
+                scrollViewRef.current?.scrollTo({
+                  y: Math.max(0, youtubeYRef.current - 24),
+                  animated: true,
+                });
+              } else {
+                scrollToYouTubePendingRef.current = true;
+              }
+            }}
+          />
+        </View>
 
         {/* Delete Exercise */}
         <Pressable

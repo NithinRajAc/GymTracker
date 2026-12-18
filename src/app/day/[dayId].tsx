@@ -16,12 +16,14 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { DraggableReorderList } from "@/components/DraggableReorderList";
 import { useWorkouts } from "@/context/WorkoutContext";
 import { DAY_ORDER } from "@/data/sampleWorkouts";
+import { useKeyboardHeight } from "@/hooks/useKeyboardHeight";
 import { Colors } from "@/theme/colors";
 import { DayId, Exercise } from "@/types/workout";
 import { confirmAction } from "@/utils/confirm";
 
 export default function DayDetailsScreen() {
   const insets = useSafeAreaInsets();
+  const keyboardHeight = useKeyboardHeight();
   const params = useLocalSearchParams<{ dayId: string }>();
   const rawDayId = Array.isArray(params.dayId) ? params.dayId[0] : params.dayId;
   const isValidDay = DAY_ORDER.includes(rawDayId as DayId);
@@ -119,6 +121,9 @@ export default function DayDetailsScreen() {
     );
   };
 
+  const androidKeyboardPadding =
+    Platform.OS === "android" && keyboardHeight > 0 ? keyboardHeight + 28 : 0;
+
   return (
     <KeyboardAvoidingView
       style={styles.flex}
@@ -129,7 +134,9 @@ export default function DayDetailsScreen() {
         scrollEnabled={!isDraggingExercise}
         contentContainerStyle={[
           styles.scrollContent,
-          { paddingBottom: insets.bottom + 56 },
+          {
+            paddingBottom: Math.max(insets.bottom + 56, androidKeyboardPadding),
+          },
         ]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}

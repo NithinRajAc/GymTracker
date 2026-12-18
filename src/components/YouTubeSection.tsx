@@ -25,9 +25,14 @@ import {
 interface YouTubeSectionProps {
   youtubeUrl: string;
   onSaveUrl: (url: string) => void;
+  onInputFocus?: () => void;
 }
 
-export function YouTubeSection({ youtubeUrl, onSaveUrl }: YouTubeSectionProps) {
+export function YouTubeSection({
+  youtubeUrl,
+  onSaveUrl,
+  onInputFocus,
+}: YouTubeSectionProps) {
   const [draftUrl, setDraftUrl] = useState<string | null>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [showPlayer, setShowPlayer] = useState(false);
@@ -122,6 +127,7 @@ export function YouTubeSection({ youtubeUrl, onSaveUrl }: YouTubeSectionProps) {
             ]}
             value={effectiveDraft}
             onChangeText={setDraftUrl}
+            onFocus={onInputFocus}
             placeholder="https://www.youtube.com/watch?v=..."
             placeholderTextColor={Colors.textMuted}
             autoCapitalize="none"
