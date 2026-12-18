@@ -28,7 +28,7 @@ export default function ExerciseDetailsScreen() {
     : params.exerciseId;
 
   const isValidDay = DAY_ORDER.includes(rawDayId as DayId);
-  const dayId = (isValidDay ? rawDayId : 'monday') as DayId;
+  const dayId = (isValidDay ? rawDayId : 'day1') as DayId;
 
   const {
     schedule,

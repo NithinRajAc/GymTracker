@@ -1,12 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import React from 'react';
+import React, { useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -16,27 +18,30 @@ import { Colors } from '@/theme/colors';
 import { DayId } from '@/types/workout';
 import { confirmAction } from '@/utils/confirm';
 
-function getTodayDayId(): DayId | null {
-  const jsDay = new Date().getDay(); // 0 = Sun, 1 = Mon ... 6 = Sat
-  const map: Record<number, DayId> = {
-    1: 'monday',
-    2: 'tuesday',
-    3: 'wednesday',
-    4: 'thursday',
-    5: 'friday',
-    6: 'saturday',
-  };
-  return map[jsDay] ?? null;
-}
-
 export default function HomeScreen() {
-  const { schedule, isLoading, resetToDefaults } = useWorkouts();
-  const todayId = getTodayDayId();
+  const { schedule, isLoading, updateDayName, resetToDefaults } = useWorkouts();
+  const [editingDayId, setEditingDayId] = useState<DayId | null>(null);
+  const [dayNameDraft, setDayNameDraft] = useState('');
+
+  const handleStartEditDayName = (dayId: DayId, currentName: string) => {
+    setEditingDayId(dayId);
+    setDayNameDraft(currentName);
+  };
+
+  const handleSaveDayName = (dayId: DayId) => {
+    const trimmed = dayNameDraft.trim();
+    if (!trimmed) {
+      Alert.alert('Name Required', 'Day title cannot be empty.');
+      return;
+    }
+    updateDayName(dayId, trimmed);
+    setEditingDayId(null);
+  };
 
   const handleReset = () => {
     confirmAction(
       'Reset Workouts',
-      'Restore Monday–Saturday splits and sample exercises to default?',
+      'Restore Day 1–Day 6 splits and sample exercises to default?',
       'Reset',
       () => {
         void resetToDefaults();
@@ -56,6 +61,7 @@ export default function HomeScreen() {
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
       <ScrollView
         contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.hero}>
@@ -67,27 +73,67 @@ export default function HomeScreen() {
           </View>
           <Text style={styles.heroTitle}>Choose Your Training Day</Text>
           <Text style={styles.heroSubtitle}>
-            Select Monday to Saturday to view or edit your split, exercises,
-            photos, and video guides.
+            Select Day 1 to Day 6 to view or edit your split, day titles,
+            exercises, photos, and video guides.
           </Text>
         </View>
 
         <View style={styles.daysList}>
           {DAY_ORDER.map((dayId) => {
             const day = schedule[dayId];
-            const isToday = dayId === todayId;
+            const isEditing = editingDayId === dayId;
             const totalMedia = day.exercises.reduce(
               (acc, ex) =>
                 acc + ex.images.length + (ex.youtubeUrl.trim() ? 1 : 0),
               0
             );
 
+            if (isEditing) {
+              return (
+                <View key={dayId} style={styles.editDayCard}>
+                  <Text style={styles.editDayLabel}>
+                    Rename {day.shortName} Title
+                  </Text>
+                  <TextInput
+                    style={styles.editDayInput}
+                    value={dayNameDraft}
+                    onChangeText={setDayNameDraft}
+                    placeholder="e.g. Day 1 or Push Day"
+                    placeholderTextColor={Colors.textMuted}
+                    autoFocus
+                    returnKeyType="done"
+                    onSubmitEditing={() => handleSaveDayName(dayId)}
+                  />
+                  <View style={styles.editActions}>
+                    <Pressable
+                      style={({ pressed }) => [
+                        styles.cancelBtn,
+                        pressed && styles.dayCardPressed,
+                      ]}
+                      onPress={() => setEditingDayId(null)}
+                    >
+                      <Text style={styles.cancelBtnText}>Cancel</Text>
+                    </Pressable>
+                    <Pressable
+                      style={({ pressed }) => [
+                        styles.saveBtn,
+                        pressed && styles.dayCardPressed,
+                      ]}
+                      onPress={() => handleSaveDayName(dayId)}
+                    >
+                      <Ionicons name="checkmark" size={16} color={Colors.bg} />
+                      <Text style={styles.saveBtnText}>Save</Text>
+                    </Pressable>
+                  </View>
+                </View>
+              );
+            }
+
             return (
               <Pressable
                 key={dayId}
                 style={({ pressed }) => [
                   styles.dayCard,
-                  isToday && styles.dayCardToday,
                   pressed && styles.dayCardPressed,
                 ]}
                 onPress={() => router.push(`/day/${day.id}`)}
@@ -107,12 +153,9 @@ export default function HomeScreen() {
 
                 <View style={styles.dayContent}>
                   <View style={styles.dayTitleRow}>
-                    <Text style={styles.dayName}>{day.name}</Text>
-                    {isToday && (
-                      <View style={styles.todayPill}>
-                        <Text style={styles.todayPillText}>TODAY</Text>
-                      </View>
-                    )}
+                    <Text style={styles.dayName} numberOfLines={1}>
+                      {day.name}
+                    </Text>
                   </View>
 
                   <Text style={styles.combinationText} numberOfLines={1}>
@@ -145,6 +188,21 @@ export default function HomeScreen() {
                     )}
                   </View>
                 </View>
+
+                <Pressable
+                  style={({ pressed }) => [
+                    styles.editDayIconBtn,
+                    pressed && styles.dayCardPressed,
+                  ]}
+                  onPress={() => handleStartEditDayName(dayId, day.name)}
+                  hitSlop={8}
+                >
+                  <Ionicons
+                    name="pencil-outline"
+                    size={16}
+                    color={Colors.textSecondary}
+                  />
+                </Pressable>
 
                 <Ionicons
                   name="chevron-forward"
@@ -228,16 +286,12 @@ const styles = StyleSheet.create({
   dayCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 14,
+    gap: 12,
     backgroundColor: Colors.surface,
     borderRadius: 16,
     borderWidth: 1,
     borderColor: Colors.border,
     padding: 15,
-  },
-  dayCardToday: {
-    borderColor: Colors.accent,
-    backgroundColor: '#161F2C',
   },
   dayCardPressed: {
     opacity: 0.78,
@@ -250,7 +304,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   dayBadgeText: {
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: '800',
     letterSpacing: 0.8,
   },
@@ -264,21 +318,10 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   dayName: {
+    flex: 1,
     fontSize: 18,
     fontWeight: '700',
     color: Colors.text,
-  },
-  todayPill: {
-    backgroundColor: Colors.accentSoft,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 999,
-  },
-  todayPillText: {
-    color: Colors.accent,
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 0.6,
   },
   combinationText: {
     fontSize: 14,
@@ -299,6 +342,73 @@ const styles = StyleSheet.create({
   metaText: {
     fontSize: 12,
     color: Colors.textMuted,
+  },
+  editDayIconBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    backgroundColor: Colors.surfaceElevated,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  editDayCard: {
+    backgroundColor: Colors.surface,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: Colors.borderFocus,
+    padding: 15,
+    gap: 10,
+  },
+  editDayLabel: {
+    color: Colors.textSecondary,
+    fontSize: 12,
+    fontWeight: '700',
+    letterSpacing: 0.4,
+  },
+  editDayInput: {
+    backgroundColor: Colors.surfaceInput,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    color: Colors.text,
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  editActions: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: 8,
+  },
+  cancelBtn: {
+    backgroundColor: Colors.surfaceElevated,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 10,
+  },
+  cancelBtnText: {
+    color: Colors.textSecondary,
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  saveBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: Colors.accent,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 10,
+  },
+  saveBtnText: {
+    color: Colors.bg,
+    fontSize: 13,
+    fontWeight: '700',
   },
   resetButton: {
     flexDirection: 'row',

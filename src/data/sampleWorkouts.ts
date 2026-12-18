@@ -1,20 +1,20 @@
 import { DayId, WeeklySchedule } from '@/types/workout';
 
 export const DAY_ORDER: DayId[] = [
-  'monday',
-  'tuesday',
-  'wednesday',
-  'thursday',
-  'friday',
-  'saturday',
+  'day1',
+  'day2',
+  'day3',
+  'day4',
+  'day5',
+  'day6',
 ];
 
 export function createDefaultSchedule(): WeeklySchedule {
   return {
-    monday: {
-      id: 'monday',
-      name: 'Monday',
-      shortName: 'MON',
+    day1: {
+      id: 'day1',
+      name: 'Day 1',
+      shortName: 'D1',
       combination: 'Back and Biceps',
       accentColor: '#38BDF8',
       exercises: [
@@ -56,10 +56,10 @@ export function createDefaultSchedule(): WeeklySchedule {
         },
       ],
     },
-    tuesday: {
-      id: 'tuesday',
-      name: 'Tuesday',
-      shortName: 'TUE',
+    day2: {
+      id: 'day2',
+      name: 'Day 2',
+      shortName: 'D2',
       combination: 'Shoulders and Core',
       accentColor: '#F59E0B',
       exercises: [
@@ -101,10 +101,10 @@ export function createDefaultSchedule(): WeeklySchedule {
         },
       ],
     },
-    wednesday: {
-      id: 'wednesday',
-      name: 'Wednesday',
-      shortName: 'WED',
+    day3: {
+      id: 'day3',
+      name: 'Day 3',
+      shortName: 'D3',
       combination: 'Legs and Glutes',
       accentColor: '#34D399',
       exercises: [
@@ -146,10 +146,10 @@ export function createDefaultSchedule(): WeeklySchedule {
         },
       ],
     },
-    thursday: {
-      id: 'thursday',
-      name: 'Thursday',
-      shortName: 'THU',
+    day4: {
+      id: 'day4',
+      name: 'Day 4',
+      shortName: 'D4',
       combination: 'Arms and Forearms',
       accentColor: '#C084FC',
       exercises: [
@@ -191,10 +191,10 @@ export function createDefaultSchedule(): WeeklySchedule {
         },
       ],
     },
-    friday: {
-      id: 'friday',
-      name: 'Friday',
-      shortName: 'FRI',
+    day5: {
+      id: 'day5',
+      name: 'Day 5',
+      shortName: 'D5',
       combination: 'Chest and Triceps',
       accentColor: '#A3E635',
       exercises: [
@@ -236,10 +236,10 @@ export function createDefaultSchedule(): WeeklySchedule {
         },
       ],
     },
-    saturday: {
-      id: 'saturday',
-      name: 'Saturday',
-      shortName: 'SAT',
+    day6: {
+      id: 'day6',
+      name: 'Day 6',
+      shortName: 'D6',
       combination: 'Full Body Conditioning & Cardio',
       accentColor: '#FB923C',
       exercises: [

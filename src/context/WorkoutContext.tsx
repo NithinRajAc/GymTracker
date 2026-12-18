@@ -7,14 +7,33 @@ import React, {
   useState,
 } from 'react';
 import { createDefaultSchedule, DAY_ORDER } from '@/data/sampleWorkouts';
-import { DayId, Exercise, ExerciseImage, WeeklySchedule } from '@/types/workout';
+import { DayId, Exercise, ExerciseImage, WeeklySchedule, WorkoutDay } from '@/types/workout';
 import { deletePersistedImage } from '@/utils/imageStorage';
 
 const STORAGE_KEY = '@gymtracker/weekly_schedule_v1';
 
+const LEGACY_KEY_FOR_DAY: Record<DayId, string> = {
+  day1: 'monday',
+  day2: 'tuesday',
+  day3: 'wednesday',
+  day4: 'thursday',
+  day5: 'friday',
+  day6: 'saturday',
+};
+
+const LEGACY_WEEKDAY_NAME: Record<DayId, string> = {
+  day1: 'Monday',
+  day2: 'Tuesday',
+  day3: 'Wednesday',
+  day4: 'Thursday',
+  day5: 'Friday',
+  day6: 'Saturday',
+};
+
 interface WorkoutContextValue {
   schedule: WeeklySchedule;
   isLoading: boolean;
+  updateDayName: (dayId: DayId, name: string) => void;
   updateDayCombination: (dayId: DayId, combination: string) => void;
   addExercise: (dayId: DayId, name: string) => Exercise;
   updateExercise: (
@@ -38,15 +57,35 @@ function makeId(prefix: string): string {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
-function mergeWithDefaults(parsed: Partial<WeeklySchedule>): WeeklySchedule {
+function mergeWithDefaults(parsed: Record<string, unknown>): {
+  schedule: WeeklySchedule;
+  migratedFromLegacy: boolean;
+} {
   const defaults = createDefaultSchedule();
   const merged = { ...defaults };
+  let migratedFromLegacy = false;
 
   for (const dayId of DAY_ORDER) {
-    const savedDay = parsed[dayId];
+    const directDay = parsed[dayId];
+    const legacyKey = LEGACY_KEY_FOR_DAY[dayId];
+    const legacyDay = parsed[legacyKey];
+    const isFromLegacy = !directDay && Boolean(legacyDay);
+    const savedDay = (directDay ?? legacyDay) as Partial<WorkoutDay> | undefined;
+
+    if (isFromLegacy) {
+      migratedFromLegacy = true;
+    }
+
     if (savedDay && typeof savedDay === 'object') {
+      const savedName =
+        typeof savedDay.name === 'string' ? savedDay.name.trim() : '';
+      const shouldUseDefaultDayName =
+        !savedName ||
+        (isFromLegacy && savedName === LEGACY_WEEKDAY_NAME[dayId]);
+
       merged[dayId] = {
         ...defaults[dayId],
+        name: shouldUseDefaultDayName ? defaults[dayId].name : savedName,
         combination:
           typeof savedDay.combination === 'string'
             ? savedDay.combination
@@ -65,7 +104,7 @@ function mergeWithDefaults(parsed: Partial<WeeklySchedule>): WeeklySchedule {
     }
   }
 
-  return merged;
+  return { schedule: merged, migratedFromLegacy };
 }
 
 export function WorkoutProvider({ children }: { children: React.ReactNode }) {
@@ -78,8 +117,13 @@ export function WorkoutProvider({ children }: { children: React.ReactNode }) {
       try {
         const raw = await AsyncStorage.getItem(STORAGE_KEY);
         if (raw && mounted) {
-          const parsed = JSON.parse(raw) as Partial<WeeklySchedule>;
-          setSchedule(mergeWithDefaults(parsed));
+          const parsed = JSON.parse(raw) as Record<string, unknown>;
+          const { schedule: nextSchedule, migratedFromLegacy } =
+            mergeWithDefaults(parsed);
+          setSchedule(nextSchedule);
+          if (migratedFromLegacy) {
+            await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(nextSchedule));
+          }
         }
       } catch {
         // Keep defaults if storage read fails
@@ -110,6 +154,21 @@ export function WorkoutProvider({ children }: { children: React.ReactNode }) {
       });
     },
     [persistSchedule]
+  );
+
+  const updateDayName = useCallback(
+    (dayId: DayId, name: string) => {
+      const trimmed = name.trim();
+      if (!trimmed) return;
+      updateSchedule((prev) => ({
+        ...prev,
+        [dayId]: {
+          ...prev[dayId],
+          name: trimmed,
+        },
+      }));
+    },
+    [updateSchedule]
   );
 
   const updateDayCombination = useCallback(
@@ -255,6 +314,7 @@ export function WorkoutProvider({ children }: { children: React.ReactNode }) {
       value={{
         schedule,
         isLoading,
+        updateDayName,
         updateDayCombination,
         addExercise,
         updateExercise,

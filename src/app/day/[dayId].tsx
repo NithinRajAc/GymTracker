@@ -22,16 +22,20 @@ export default function DayDetailsScreen() {
   const params = useLocalSearchParams<{ dayId: string }>();
   const rawDayId = Array.isArray(params.dayId) ? params.dayId[0] : params.dayId;
   const isValidDay = DAY_ORDER.includes(rawDayId as DayId);
-  const dayId = (isValidDay ? rawDayId : 'monday') as DayId;
+  const dayId = (isValidDay ? rawDayId : 'day1') as DayId;
 
   const {
     schedule,
+    updateDayName,
     updateDayCombination,
     addExercise,
     updateExercise,
     deleteExercise,
   } = useWorkouts();
   const day = schedule[dayId];
+
+  const [isEditingDayName, setIsEditingDayName] = useState(false);
+  const [dayNameDraft, setDayNameDraft] = useState(day.name);
 
   const [isEditingCombo, setIsEditingCombo] = useState(false);
   const [comboDraft, setComboDraft] = useState(day.combination);
@@ -55,6 +59,16 @@ export default function DayDetailsScreen() {
       </View>
     );
   }
+
+  const handleSaveDayName = () => {
+    const trimmed = dayNameDraft.trim();
+    if (!trimmed) {
+      Alert.alert('Name Required', 'Day title cannot be empty.');
+      return;
+    }
+    updateDayName(day.id, trimmed);
+    setIsEditingDayName(false);
+  };
 
   const handleSaveCombination = () => {
     updateDayCombination(day.id, comboDraft);
@@ -112,19 +126,85 @@ export default function DayDetailsScreen() {
       >
         {/* Day Title & Muscle Combination Header */}
         <View style={styles.heroCard}>
-          <View style={styles.dayBadgeRow}>
-            <View
-              style={[
-                styles.dayPill,
-                { backgroundColor: `${day.accentColor}22` },
-              ]}
-            >
-              <Text style={[styles.dayPillText, { color: day.accentColor }]}>
-                {day.shortName}
-              </Text>
+          {isEditingDayName ? (
+            <View style={styles.comboEditBox}>
+              <TextInput
+                style={styles.comboInput}
+                value={dayNameDraft}
+                onChangeText={setDayNameDraft}
+                placeholder="e.g. Day 1 or Chest Day"
+                placeholderTextColor={Colors.textMuted}
+                autoFocus
+                returnKeyType="done"
+                onSubmitEditing={handleSaveDayName}
+              />
+              <View style={styles.inlineActions}>
+                <Pressable
+                  style={({ pressed }) => [
+                    styles.cancelBtn,
+                    pressed && styles.pressed,
+                  ]}
+                  onPress={() => {
+                    setDayNameDraft(day.name);
+                    setIsEditingDayName(false);
+                  }}
+                >
+                  <Text style={styles.cancelBtnText}>Cancel</Text>
+                </Pressable>
+                <Pressable
+                  style={({ pressed }) => [
+                    styles.saveBtn,
+                    pressed && styles.pressed,
+                  ]}
+                  onPress={handleSaveDayName}
+                >
+                  <Ionicons name="checkmark" size={16} color={Colors.bg} />
+                  <Text style={styles.saveBtnText}>Save</Text>
+                </Pressable>
+              </View>
             </View>
-            <Text style={styles.dayTitle}>{day.name}</Text>
-          </View>
+          ) : (
+            <View style={styles.dayBadgeRow}>
+              <View
+                style={[
+                  styles.dayPill,
+                  { backgroundColor: `${day.accentColor}22` },
+                ]}
+              >
+                <Text style={[styles.dayPillText, { color: day.accentColor }]}>
+                  {day.shortName}
+                </Text>
+              </View>
+              <Pressable
+                style={styles.dayTitlePress}
+                onPress={() => {
+                  setDayNameDraft(day.name);
+                  setIsEditingDayName(true);
+                }}
+              >
+                <Text style={styles.dayTitle} numberOfLines={1}>
+                  {day.name}
+                </Text>
+              </Pressable>
+              <Pressable
+                style={({ pressed }) => [
+                  styles.editPill,
+                  pressed && styles.pressed,
+                ]}
+                onPress={() => {
+                  setDayNameDraft(day.name);
+                  setIsEditingDayName(true);
+                }}
+              >
+                <Ionicons
+                  name="pencil-outline"
+                  size={13}
+                  color={Colors.accent}
+                />
+                <Text style={styles.editPillText}>Edit</Text>
+              </Pressable>
+            </View>
+          )}
 
           <View style={styles.comboBlock}>
             <View style={styles.comboLabelRow}>
@@ -488,6 +568,9 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '800',
     letterSpacing: 0.7,
+  },
+  dayTitlePress: {
+    flex: 1,
   },
   dayTitle: {
     fontSize: 28,
