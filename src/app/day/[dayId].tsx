@@ -134,7 +134,9 @@ export default function DayDetailsScreen() {
         scrollEnabled={!isDraggingExercise}
         contentContainerStyle={[
           styles.scrollContent,
-          { paddingBottom: Math.max(insets.bottom + 56, androidKeyboardPadding) },
+          {
+            paddingBottom: Math.max(insets.bottom + 56, androidKeyboardPadding),
+          },
         ]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
@@ -400,7 +402,7 @@ export default function DayDetailsScreen() {
               renderItem={(exercise, { displayIndex, isDragging }) => {
                 const isRenaming = editingExerciseId === exercise.id;
                 const photoCount = exercise.images.length;
-                const hasVideo = exercise.youtubeUrl.trim().length > 0;
+                const videoCount = exercise.youtubeUrls.length;
                 const hasWeight = exercise.lastWeight.trim().length > 0;
 
                 if (isRenaming) {
@@ -469,7 +471,7 @@ export default function DayDetailsScreen() {
                             {exercise.notes.replace(/\n+/g, " • ")}
                           </Text>
                         )}
-                        {(photoCount > 0 || hasVideo) && (
+                        {(photoCount > 0 || videoCount > 0) && (
                           <View style={styles.mediaBadges}>
                             {photoCount > 0 && (
                               <View style={styles.mediaBadge}>
@@ -484,7 +486,7 @@ export default function DayDetailsScreen() {
                                 </Text>
                               </View>
                             )}
-                            {hasVideo && (
+                            {videoCount > 0 && (
                               <View style={styles.mediaBadge}>
                                 <Ionicons
                                   name="logo-youtube"
@@ -492,7 +494,9 @@ export default function DayDetailsScreen() {
                                   color={Colors.youtube}
                                 />
                                 <Text style={styles.mediaBadgeRed}>
-                                  YouTube
+                                  {videoCount === 1
+                                    ? "YouTube"
+                                    : `${videoCount} videos`}
                                 </Text>
                               </View>
                             )}

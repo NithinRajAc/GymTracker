@@ -120,14 +120,30 @@ function mergeWithDefaults(parsed: Record<string, unknown>): {
             ? savedDay.combination
             : defaults[dayId].combination,
         exercises: Array.isArray(savedDay.exercises)
-          ? savedDay.exercises.map((ex) => ({
-              id: typeof ex.id === 'string' ? ex.id : makeId(dayId),
-              name: typeof ex.name === 'string' ? ex.name : 'Unnamed Exercise',
-              lastWeight: typeof ex.lastWeight === 'string' ? ex.lastWeight : '',
-              notes: typeof ex.notes === 'string' ? ex.notes : '',
-              images: Array.isArray(ex.images) ? ex.images : [],
-              youtubeUrl: typeof ex.youtubeUrl === 'string' ? ex.youtubeUrl : '',
-            }))
+          ? savedDay.exercises.map((ex) => {
+              const legacyEx = ex as Partial<Exercise> & {
+                youtubeUrl?: unknown;
+              };
+              const migratedUrls = Array.isArray(legacyEx.youtubeUrls)
+                ? legacyEx.youtubeUrls.filter(
+                    (u): u is string =>
+                      typeof u === 'string' && u.trim().length > 0
+                  )
+                : typeof legacyEx.youtubeUrl === 'string' &&
+                    legacyEx.youtubeUrl.trim().length > 0
+                  ? [legacyEx.youtubeUrl.trim()]
+                  : [];
+
+              return {
+                id: typeof ex.id === 'string' ? ex.id : makeId(dayId),
+                name: typeof ex.name === 'string' ? ex.name : 'Unnamed Exercise',
+                lastWeight:
+                  typeof ex.lastWeight === 'string' ? ex.lastWeight : '',
+                notes: typeof ex.notes === 'string' ? ex.notes : '',
+                images: Array.isArray(ex.images) ? ex.images : [],
+                youtubeUrls: migratedUrls,
+              };
+            })
           : defaults[dayId].exercises,
       };
     }
@@ -292,7 +308,7 @@ export function WorkoutProvider({ children }: { children: React.ReactNode }) {
         lastWeight: '',
         notes: '',
         images: [],
-        youtubeUrl: '',
+        youtubeUrls: [],
       };
 
       updateSchedule((prev) => ({

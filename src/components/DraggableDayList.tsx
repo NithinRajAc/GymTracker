@@ -61,7 +61,7 @@ export function DraggableDayList({
         const day = schedule[dayId];
         const isEditing = editingDayId === dayId;
         const totalMedia = day.exercises.reduce(
-          (acc, ex) => acc + ex.images.length + (ex.youtubeUrl.trim() ? 1 : 0),
+          (acc, ex) => acc + ex.images.length + ex.youtubeUrls.length,
           0
         );
 

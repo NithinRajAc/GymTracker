@@ -18,7 +18,7 @@ export interface Exercise {
   lastWeight: string;
   notes: string;
   images: ExerciseImage[];
-  youtubeUrl: string;
+  youtubeUrls: string[];
 }
 
 export interface WorkoutDay {

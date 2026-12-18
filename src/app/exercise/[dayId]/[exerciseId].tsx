@@ -387,9 +387,9 @@ export default function ExerciseDetailsScreen() {
           }}
         >
           <YouTubeSection
-            youtubeUrl={exercise.youtubeUrl}
-            onSaveUrl={(url) =>
-              updateExercise(day.id, exercise.id, { youtubeUrl: url })
+            youtubeUrls={exercise.youtubeUrls}
+            onSaveUrls={(urls) =>
+              updateExercise(day.id, exercise.id, { youtubeUrls: urls })
             }
             onInputFocus={() => {
               if (keyboardHeight > 0) {
