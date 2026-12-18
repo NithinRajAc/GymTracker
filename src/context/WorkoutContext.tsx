@@ -11,6 +11,7 @@ import { DayId, Exercise, ExerciseImage, WeeklySchedule, WorkoutDay } from '@/ty
 import { deletePersistedImage } from '@/utils/imageStorage';
 
 const STORAGE_KEY = '@gymtracker/weekly_schedule_v1';
+const ORDER_STORAGE_KEY = '@gymtracker/day_order_v1';
 
 const LEGACY_KEY_FOR_DAY: Record<DayId, string> = {
   day1: 'monday',
@@ -30,9 +31,20 @@ const LEGACY_WEEKDAY_NAME: Record<DayId, string> = {
   day6: 'Saturday',
 };
 
+const LEGACY_TO_DAY_ID: Record<string, DayId> = {
+  monday: 'day1',
+  tuesday: 'day2',
+  wednesday: 'day3',
+  thursday: 'day4',
+  friday: 'day5',
+  saturday: 'day6',
+};
+
 interface WorkoutContextValue {
   schedule: WeeklySchedule;
+  dayOrder: DayId[];
   isLoading: boolean;
+  reorderDays: (fromIndex: number, toIndex: number) => void;
   updateDayName: (dayId: DayId, name: string) => void;
   updateDayCombination: (dayId: DayId, combination: string) => void;
   addExercise: (dayId: DayId, name: string) => Exercise;
@@ -107,23 +119,56 @@ function mergeWithDefaults(parsed: Record<string, unknown>): {
   return { schedule: merged, migratedFromLegacy };
 }
 
+function normalizeDayOrder(rawOrder: unknown): DayId[] {
+  if (!Array.isArray(rawOrder)) return DAY_ORDER;
+  const seen = new Set<DayId>();
+  const normalized: DayId[] = [];
+
+  for (const item of rawOrder) {
+    if (typeof item !== 'string') continue;
+    const mapped = DAY_ORDER.includes(item as DayId)
+      ? (item as DayId)
+      : LEGACY_TO_DAY_ID[item];
+    if (mapped && !seen.has(mapped)) {
+      seen.add(mapped);
+      normalized.push(mapped);
+    }
+  }
+
+  for (const dayId of DAY_ORDER) {
+    if (!seen.has(dayId)) {
+      normalized.push(dayId);
+    }
+  }
+
+  return normalized;
+}
+
 export function WorkoutProvider({ children }: { children: React.ReactNode }) {
   const [schedule, setSchedule] = useState<WeeklySchedule>(createDefaultSchedule);
+  const [dayOrder, setDayOrder] = useState<DayId[]>(DAY_ORDER);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     let mounted = true;
     (async () => {
       try {
-        const raw = await AsyncStorage.getItem(STORAGE_KEY);
-        if (raw && mounted) {
-          const parsed = JSON.parse(raw) as Record<string, unknown>;
+        const [rawSchedule, rawOrder] = await Promise.all([
+          AsyncStorage.getItem(STORAGE_KEY),
+          AsyncStorage.getItem(ORDER_STORAGE_KEY),
+        ]);
+        if (rawSchedule && mounted) {
+          const parsed = JSON.parse(rawSchedule) as Record<string, unknown>;
           const { schedule: nextSchedule, migratedFromLegacy } =
             mergeWithDefaults(parsed);
           setSchedule(nextSchedule);
           if (migratedFromLegacy) {
             await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(nextSchedule));
           }
+        }
+        if (rawOrder && mounted) {
+          const parsedOrder = JSON.parse(rawOrder) as unknown;
+          setDayOrder(normalizeDayOrder(parsedOrder));
         }
       } catch {
         // Keep defaults if storage read fails
@@ -144,6 +189,36 @@ export function WorkoutProvider({ children }: { children: React.ReactNode }) {
       // Non-fatal persistence error
     });
   }, []);
+
+  const persistDayOrder = useCallback((nextOrder: DayId[]) => {
+    AsyncStorage.setItem(ORDER_STORAGE_KEY, JSON.stringify(nextOrder)).catch(
+      () => {
+        // Non-fatal persistence error
+      }
+    );
+  }, []);
+
+  const reorderDays = useCallback(
+    (fromIndex: number, toIndex: number) => {
+      setDayOrder((prev) => {
+        if (
+          fromIndex === toIndex ||
+          fromIndex < 0 ||
+          toIndex < 0 ||
+          fromIndex >= prev.length ||
+          toIndex >= prev.length
+        ) {
+          return prev;
+        }
+        const next = [...prev];
+        const [moved] = next.splice(fromIndex, 1);
+        next.splice(toIndex, 0, moved);
+        persistDayOrder(next);
+        return next;
+      });
+    },
+    [persistDayOrder]
+  );
 
   const updateSchedule = useCallback(
     (updater: (prev: WeeklySchedule) => WeeklySchedule) => {
@@ -306,14 +381,20 @@ export function WorkoutProvider({ children }: { children: React.ReactNode }) {
     }
     const fresh = createDefaultSchedule();
     setSchedule(fresh);
-    await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(fresh));
+    setDayOrder(DAY_ORDER);
+    await Promise.all([
+      AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(fresh)),
+      AsyncStorage.setItem(ORDER_STORAGE_KEY, JSON.stringify(DAY_ORDER)),
+    ]);
   }, [schedule]);
 
   return (
     <WorkoutContext.Provider
       value={{
         schedule,
+        dayOrder,
         isLoading,
+        reorderDays,
         updateDayName,
         updateDayCombination,
         addExercise,
