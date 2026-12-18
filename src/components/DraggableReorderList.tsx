@@ -23,6 +23,11 @@ interface ActiveDragSession {
   slotSpan: number;
 }
 
+interface SlotController {
+  setDragOffset: (offset: number) => void;
+  resetImmediate: () => void;
+}
+
 export interface DraggableItemRenderProps {
   index: number;
   displayIndex: number;
@@ -30,51 +35,88 @@ export interface DraggableItemRenderProps {
 }
 
 interface DraggableSlotProps {
+  slotKey: string;
   isDragSessionActive: boolean;
   isDraggingThis: boolean;
-  dragTranslateY: Animated.Value;
   shiftOffset: number;
+  registerController: (key: string, controller: SlotController | null) => void;
   onLayout: (e: LayoutChangeEvent) => void;
   children: React.ReactNode;
 }
 
 function DraggableSlot({
+  slotKey,
   isDragSessionActive,
   isDraggingThis,
-  dragTranslateY,
   shiftOffset,
+  registerController,
   onLayout,
   children,
 }: DraggableSlotProps) {
-  const [shiftAnim] = useState(() => new Animated.Value(0));
+  const [translateYAnim] = useState(() => new Animated.Value(0));
+  const [scaleAnim] = useState(() => new Animated.Value(1));
 
   useEffect(() => {
-    if (!isDragSessionActive || isDraggingThis) {
-      shiftAnim.setValue(0);
+    registerController(slotKey, {
+      setDragOffset: (offset: number) => {
+        if (!Number.isFinite(offset)) return;
+        translateYAnim.stopAnimation();
+        translateYAnim.setValue(offset);
+      },
+      resetImmediate: () => {
+        translateYAnim.stopAnimation();
+        translateYAnim.setValue(0);
+        scaleAnim.stopAnimation();
+        scaleAnim.setValue(1);
+      },
+    });
+    return () => {
+      registerController(slotKey, null);
+    };
+  }, [registerController, scaleAnim, slotKey, translateYAnim]);
+
+  useEffect(() => {
+    if (isDraggingThis) {
+      Animated.spring(scaleAnim, {
+        toValue: 1.03,
+        useNativeDriver: true,
+        friction: 8,
+        tension: 120,
+      }).start();
       return;
     }
 
-    Animated.spring(shiftAnim, {
+    scaleAnim.stopAnimation();
+    scaleAnim.setValue(1);
+
+    if (!isDragSessionActive) {
+      translateYAnim.stopAnimation();
+      translateYAnim.setValue(0);
+      return;
+    }
+
+    Animated.spring(translateYAnim, {
       toValue: shiftOffset,
       useNativeDriver: true,
       friction: 8,
       tension: 90,
     }).start();
-  }, [isDragSessionActive, isDraggingThis, shiftAnim, shiftOffset]);
-
-  const animatedStyle = isDraggingThis
-    ? {
-        zIndex: 100,
-        elevation: 10,
-        transform: [{ translateY: dragTranslateY }, { scale: 1.03 }],
-      }
-    : {
-        zIndex: 1,
-        transform: [{ translateY: shiftAnim }],
-      };
+  }, [
+    isDragSessionActive,
+    isDraggingThis,
+    scaleAnim,
+    shiftOffset,
+    translateYAnim,
+  ]);
 
   return (
-    <Animated.View style={animatedStyle} onLayout={onLayout}>
+    <Animated.View
+      style={{
+        zIndex: isDraggingThis ? 100 : 1,
+        transform: [{ translateY: translateYAnim }, { scale: scaleAnim }],
+      }}
+      onLayout={onLayout}
+    >
       {children}
     </Animated.View>
   );
@@ -110,11 +152,12 @@ export function DraggableReorderList<T>({
     slotSpan: number;
   } | null>(null);
 
-  const [dragTranslateY] = useState(() => new Animated.Value(0));
+  const controllersRef = useRef<Record<string, SlotController>>({});
   const layoutsRef = useRef<Record<string, ItemLayout>>({});
   const dragSessionRef = useRef<ActiveDragSession | null>(null);
   const hoverIndexRef = useRef<number | null>(null);
   const panCapturedRef = useRef(false);
+  const pressInPageYRef = useRef<number | null>(null);
   const [panHandlers, setPanHandlers] = useState<GestureResponderHandlers>({});
 
   const onReorderRef = useRef(onReorder);
@@ -124,6 +167,17 @@ export function DraggableReorderList<T>({
     onDragActiveChangeRef.current = onDragActiveChange;
   }, [onReorder, onDragActiveChange]);
 
+  const registerController = useCallback(
+    (key: string, controller: SlotController | null) => {
+      if (controller) {
+        controllersRef.current[key] = controller;
+      } else {
+        delete controllersRef.current[key];
+      }
+    },
+    []
+  );
+
   const finishDrag = useCallback(() => {
     const session = dragSessionRef.current;
     if (!session) return;
@@ -132,8 +186,11 @@ export function DraggableReorderList<T>({
     dragSessionRef.current = null;
     hoverIndexRef.current = null;
     panCapturedRef.current = false;
+    pressInPageYRef.current = null;
 
-    dragTranslateY.setValue(0);
+    Object.values(controllersRef.current).forEach((ctrl) =>
+      ctrl.resetImmediate()
+    );
     setDraggingKey(null);
     setDragState(null);
     onDragActiveChangeRef.current(false);
@@ -141,44 +198,43 @@ export function DraggableReorderList<T>({
     if (targetIdx !== session.startIndex) {
       onReorderRef.current(session.startIndex, targetIdx);
     }
-  }, [dragTranslateY]);
+  }, []);
 
-  const updateDragPosition = useCallback(
-    (pageY: number) => {
-      const session = dragSessionRef.current;
-      if (!session) return;
+  const updateDragPosition = useCallback((pageY: number) => {
+    const session = dragSessionRef.current;
+    if (!session || !Number.isFinite(pageY)) return;
 
-      const dy = pageY - session.anchorY;
-      dragTranslateY.setValue(dy);
+    const dy = pageY - session.anchorY;
+    if (!Number.isFinite(dy)) return;
 
-      const startLayout = layoutsRef.current[session.key];
-      if (!startLayout) return;
+    controllersRef.current[session.key]?.setDragOffset(dy);
 
-      const draggedCenterY = startLayout.y + startLayout.height / 2 + dy;
-      let nextHover = session.startIndex;
+    const startLayout = layoutsRef.current[session.key];
+    if (!startLayout) return;
 
-      session.keysSnapshot.forEach((key, idx) => {
-        const layout = layoutsRef.current[key];
-        if (!layout) return;
-        const centerY = layout.y + layout.height / 2;
-        if (idx < session.startIndex && draggedCenterY < centerY) {
-          nextHover = Math.min(nextHover, idx);
-        } else if (idx > session.startIndex && draggedCenterY > centerY) {
-          nextHover = Math.max(nextHover, idx);
-        }
-      });
+    const draggedCenterY = startLayout.y + startLayout.height / 2 + dy;
+    let nextHover = session.startIndex;
 
-      if (nextHover !== hoverIndexRef.current) {
-        hoverIndexRef.current = nextHover;
-        setDragState({
-          startIndex: session.startIndex,
-          hoverIndex: nextHover,
-          slotSpan: session.slotSpan,
-        });
+    session.keysSnapshot.forEach((key, idx) => {
+      const layout = layoutsRef.current[key];
+      if (!layout) return;
+      const centerY = layout.y + layout.height / 2;
+      if (idx < session.startIndex && draggedCenterY < centerY) {
+        nextHover = Math.min(nextHover, idx);
+      } else if (idx > session.startIndex && draggedCenterY > centerY) {
+        nextHover = Math.max(nextHover, idx);
       }
-    },
-    [dragTranslateY]
-  );
+    });
+
+    if (nextHover !== hoverIndexRef.current) {
+      hoverIndexRef.current = nextHover;
+      setDragState({
+        startIndex: session.startIndex,
+        hoverIndex: nextHover,
+        slotSpan: session.slotSpan,
+      });
+    }
+  }, []);
 
   useEffect(() => {
     const responder = PanResponder.create({
@@ -207,17 +263,29 @@ export function DraggableReorderList<T>({
   }, [finishDrag, updateDragPosition]);
 
   const startDrag = useCallback(
-    (key: string, index: number, pageY: number) => {
+    (key: string, index: number, longPressPageY: number) => {
       if (dragDisabled || items.length < 2) return;
+
+      if (dragSessionRef.current) {
+        finishDrag();
+      }
+
+      const anchorY = Number.isFinite(longPressPageY)
+        ? longPressPageY
+        : pressInPageYRef.current;
+      if (anchorY === null || !Number.isFinite(anchorY)) return;
 
       const layout = layoutsRef.current[key];
       const slotSpan = (layout?.height ?? 86) + gap;
 
-      dragTranslateY.setValue(0);
+      Object.values(controllersRef.current).forEach((ctrl) =>
+        ctrl.resetImmediate()
+      );
+
       dragSessionRef.current = {
         key,
         startIndex: index,
-        anchorY: pageY,
+        anchorY,
         keysSnapshot: items.map(keyExtractor),
         slotSpan,
       };
@@ -240,8 +308,14 @@ export function DraggableReorderList<T>({
         }
       }
     },
-    [dragDisabled, dragTranslateY, gap, items, keyExtractor]
+    [dragDisabled, finishDrag, gap, items, keyExtractor]
   );
+
+  const handlePressIn = useCallback((pageY: number) => {
+    if (Number.isFinite(pageY)) {
+      pressInPageYRef.current = pageY;
+    }
+  }, []);
 
   const handlePressOut = useCallback(() => {
     if (dragSessionRef.current && !panCapturedRef.current) {
@@ -291,15 +365,17 @@ export function DraggableReorderList<T>({
         return (
           <DraggableSlot
             key={key}
+            slotKey={key}
             isDragSessionActive={isDragSessionActive}
             isDraggingThis={isDraggingThis}
-            dragTranslateY={dragTranslateY}
             shiftOffset={shiftOffset}
+            registerController={registerController}
             onLayout={(e) => handleSlotLayout(key, e)}
           >
             <Pressable
               delayLongPress={220}
               disabled={itemDisabled && !onItemPress}
+              onPressIn={(e) => handlePressIn(e.nativeEvent.pageY)}
               onLongPress={
                 itemDisabled
                   ? undefined
