@@ -134,9 +134,7 @@ export default function DayDetailsScreen() {
         scrollEnabled={!isDraggingExercise}
         contentContainerStyle={[
           styles.scrollContent,
-          {
-            paddingBottom: Math.max(insets.bottom + 56, androidKeyboardPadding),
-          },
+          { paddingBottom: Math.max(insets.bottom + 56, androidKeyboardPadding) },
         ]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
